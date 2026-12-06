@@ -6,6 +6,13 @@ const dbPromise = SQLite.openDatabaseAsync(DB_NAME);
 
 export const getDb = () => dbPromise;
 
+const addColumnIfMissing = async (db, table, column, type) => {
+  const columns = await db.getAllAsync(`PRAGMA table_info(${table})`);
+  if (!columns.some((c) => c.name === column)) {
+    await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  }
+};
+
 export const initDb = async () => {
   const db = await dbPromise;
   await db.execAsync(`
@@ -29,6 +36,8 @@ export const initDb = async () => {
     DELETE FROM docs_fts;
   `);
 
+  await addColumnIfMissing(db, 'documents', 'local_uri', 'TEXT');
+
   const all = await db.getAllAsync('SELECT id, name, content FROM documents');
   for (const d of all) {
     await db.runAsync(
@@ -50,7 +59,7 @@ export const getCounts = async () => {
 export const getDocument = async (id) => {
   const db = await dbPromise;
   return db.getFirstAsync(
-    'SELECT id, path, name, content FROM documents WHERE id = ?',
+    'SELECT id, path, name, content, local_uri FROM documents WHERE id = ?',
     id
   );
 };

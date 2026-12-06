@@ -6,6 +6,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AppProvider } from './src/AppContext';
 import DocumentScreen from './src/screens/DocumentScreen';
 import DocumentsScreen from './src/screens/DocumentsScreen';
+import OriginalScreen from './src/screens/OriginalScreen';
 import SearchScreen from './src/screens/SearchScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 
@@ -57,6 +58,11 @@ export default function App() {
             name="Document"
             component={DocumentScreen}
             options={({ route }) => ({ title: route.params.name, headerBackTitle: 'Geri' })}
+          />
+          <Stack.Screen
+            name="Original"
+            component={OriginalScreen}
+            options={({ route }) => ({ title: route.params.name, headerBackTitle: 'Metin' })}
           />
         </Stack.Navigator>
       </NavigationContainer>

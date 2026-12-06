@@ -2,6 +2,7 @@ import { Directory } from 'expo-file-system';
 import { SUPPORTED_EXTENSIONS } from './config';
 import { getDb } from './db';
 import { isPdf, readText } from './extract';
+import { deleteOriginal, hasOriginal, saveOriginal } from './originals';
 import { clearChunkCache } from './search';
 import { checkServer, cleanServerUrl, embedTexts } from './server';
 import { chunkText, normalize } from './text';
@@ -32,10 +33,21 @@ const writeFts = async (db, id, name, text) => {
   );
 };
 
-const deleteDocument = async (db, id) => {
-  await db.runAsync('DELETE FROM documents WHERE id = ?', id);
-  await db.runAsync('DELETE FROM docs_fts WHERE rowid = ?', id);
-  await db.runAsync('DELETE FROM chunks WHERE doc_id = ?', id);
+const storeOriginal = async (db, file, docId) => {
+  try {
+    const uri = saveOriginal(file, docId);
+    await db.runAsync('UPDATE documents SET local_uri = ? WHERE id = ?', uri, docId);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const deleteDocument = async (db, row) => {
+  deleteOriginal(row.local_uri);
+  await db.runAsync('DELETE FROM documents WHERE id = ?', row.id);
+  await db.runAsync('DELETE FROM docs_fts WHERE rowid = ?', row.id);
+  await db.runAsync('DELETE FROM chunks WHERE doc_id = ?', row.id);
 };
 
 const embedMissing = async (db, serverUrl, serverOk, onProgress) => {
@@ -90,7 +102,9 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
   walk(dir, dir.name + '/', found);
 
   const db = await getDb();
-  const rows = await db.getAllAsync('SELECT id, path, size, mtime FROM documents');
+  const rows = await db.getAllAsync(
+    'SELECT id, path, size, mtime, local_uri FROM documents'
+  );
   const known = new Map(rows.map((r) => [r.path, r]));
 
   const summary = {
@@ -101,6 +115,7 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
     removed: 0,
     failed: 0,
     skipped: 0,
+    copied: 0,
     embedded: 0,
     pending: 0,
   };
@@ -113,6 +128,9 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
 
       if (old && old.size === size && old.mtime === mtime) {
         summary.unchanged++;
+        if (!hasOriginal(old.local_uri) && (await storeOriginal(db, file, old.id))) {
+          summary.copied++;
+        }
         continue;
       }
 
@@ -124,6 +142,7 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
       onProgress('Okunuyor: ' + file.name);
       const text = await readText(file, serverUrl);
 
+      let docId;
       if (old) {
         await db.runAsync(
           'UPDATE documents SET content = ?, size = ?, mtime = ? WHERE id = ?',
@@ -132,8 +151,8 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
           mtime,
           old.id
         );
-        await writeFts(db, old.id, file.name, text);
         await db.runAsync('DELETE FROM chunks WHERE doc_id = ?', old.id);
+        docId = old.id;
         summary.updated++;
       } else {
         const res = await db.runAsync(
@@ -144,8 +163,13 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
           size,
           mtime
         );
-        await writeFts(db, res.lastInsertRowId, file.name, text);
+        docId = res.lastInsertRowId;
         summary.added++;
+      }
+
+      await writeFts(db, docId, file.name, text);
+      if (await storeOriginal(db, file, docId)) {
+        summary.copied++;
       }
     } catch {
       summary.failed++;
@@ -156,7 +180,7 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
   const rootPrefix = dir.name + '/';
   for (const row of rows) {
     if (row.path.startsWith(rootPrefix) && !foundPaths.has(row.path)) {
-      await deleteDocument(db, row.id);
+      await deleteDocument(db, row);
       summary.removed++;
     }
   }
@@ -174,4 +198,5 @@ export const formatSyncSummary = (s) =>
   (s.failed > 0 ? `, ${s.failed} okunamadı` : '') +
   (s.skipped > 0 ? `, ${s.skipped} PDF atlandı (sunucuya ulaşılamadı)` : '') +
   `\n${s.embedded} belge vektörlendi` +
-  (s.pending > 0 ? `, ${s.pending} belge anlam araması için bekliyor` : '');
+  (s.pending > 0 ? `, ${s.pending} belge anlam araması için bekliyor` : '') +
+  (s.copied > 0 ? `\n${s.copied} orijinal dosya kopyalandı` : '');

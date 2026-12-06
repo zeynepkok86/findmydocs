@@ -1,12 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { fileType } from '../components/DocumentCard';
 import HighlightedText from '../components/HighlightedText';
 import { getDocument } from '../db';
 import { findMatches, findTargetParagraph } from '../highlight';
+import { hasOriginal } from '../originals';
 import { tokenize } from '../text';
 
-export default function DocumentScreen({ route }) {
+const VIEWABLE_TYPES = ['PDF', 'DOCX'];
+
+export default function DocumentScreen({ route, navigation }) {
   const { id, query = '', snippet = null } = route.params;
   const [doc, setDoc] = useState(null);
   const scrollRef = useRef(null);
@@ -17,6 +27,28 @@ export default function DocumentScreen({ route }) {
   useEffect(() => {
     getDocument(id).then(setDoc);
   }, [id]);
+
+  const canOpenOriginal =
+    doc !== null &&
+    VIEWABLE_TYPES.includes(fileType(doc.name)) &&
+    hasOriginal(doc.local_uri);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: canOpenOriginal
+        ? () => (
+            <Pressable
+              hitSlop={10}
+              onPress={() =>
+                navigation.navigate('Original', { uri: doc.local_uri, name: doc.name })
+              }
+            >
+              <Text style={styles.headerButton}>Orijinal</Text>
+            </Pressable>
+          )
+        : undefined,
+    });
+  }, [navigation, canOpenOriginal, doc]);
 
   const paragraphs = useMemo(() => (doc ? doc.content.split('\n') : []), [doc]);
 
@@ -85,6 +117,7 @@ export default function DocumentScreen({ route }) {
 
 const styles = StyleSheet.create({
   loading: { marginTop: 40 },
+  headerButton: { color: '#1a73e8', fontSize: 16, fontWeight: '600' },
   container: { flex: 1, backgroundColor: '#fff' },
   content: { padding: 20, paddingBottom: 60 },
   meta: { marginBottom: 12 },
