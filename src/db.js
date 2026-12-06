@@ -46,3 +46,11 @@ export const getCounts = async () => {
   const chunkRow = await db.getFirstAsync('SELECT COUNT(*) AS n FROM chunks');
   return { documents: docRow.n, chunks: chunkRow.n };
 };
+
+export const getDocument = async (id) => {
+  const db = await dbPromise;
+  return db.getFirstAsync(
+    'SELECT id, path, name, content FROM documents WHERE id = ?',
+    id
+  );
+};

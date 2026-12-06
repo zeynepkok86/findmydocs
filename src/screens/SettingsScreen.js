@@ -1,0 +1,166 @@
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useApp } from '../AppContext';
+import { getCounts } from '../db';
+import { formatSyncSummary, syncFolder } from '../indexer';
+import { checkServer, cleanServerUrl } from '../server';
+
+const SERVER_LABELS = {
+  unknown: { text: 'Kontrol edilmedi', color: '#5f6368' },
+  checking: { text: 'Kontrol ediliyor...', color: '#5f6368' },
+  ok: { text: 'Bağlı', color: '#137333' },
+  down: { text: 'Ulaşılamıyor', color: '#d93025' },
+};
+
+export default function SettingsScreen() {
+  const { serverUrl, setServerUrl, dataVersion, notifyDataChanged } = useApp();
+  const [counts, setCounts] = useState({ documents: 0, chunks: 0 });
+  const [syncStatus, setSyncStatus] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [serverState, setServerState] = useState('unknown');
+
+  useEffect(() => {
+    getCounts().then(setCounts);
+  }, [dataVersion]);
+
+  const testServer = async () => {
+    setServerState('checking');
+    const ok = await checkServer(cleanServerUrl(serverUrl));
+    setServerState(ok ? 'ok' : 'down');
+  };
+
+  useEffect(() => {
+    testServer();
+  }, []);
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const summary = await syncFolder(serverUrl, setSyncStatus);
+      setSyncStatus(formatSyncSummary(summary));
+      notifyDataChanged();
+    } catch (err) {
+      setSyncStatus('Senkronizasyon başarısız: ' + String(err?.message ?? err));
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const label = SERVER_LABELS[serverState];
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.sectionTitle}>Belgeler</Text>
+      <View style={styles.section}>
+        <View style={styles.statsRow}>
+          <View style={styles.stat}>
+            <Text style={styles.statNumber}>{counts.documents}</Text>
+            <Text style={styles.statLabel}>belge</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statNumber}>{counts.chunks}</Text>
+            <Text style={styles.statLabel}>parça</Text>
+          </View>
+        </View>
+
+        <Pressable
+          onPress={handleSync}
+          disabled={syncing}
+          style={({ pressed }) => [
+            styles.primaryButton,
+            (pressed || syncing) && styles.buttonDimmed,
+          ]}
+        >
+          {syncing ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.primaryButtonText}>Klasörü senkronize et</Text>
+          )}
+        </Pressable>
+
+        {syncStatus !== '' && <Text style={styles.syncStatus}>{syncStatus}</Text>}
+      </View>
+
+      <Text style={styles.sectionTitle}>Sunucu</Text>
+      <View style={styles.section}>
+        <Text style={styles.label}>Adres</Text>
+        <TextInput
+          style={styles.input}
+          value={serverUrl}
+          onChangeText={setServerUrl}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="http://192.168.1.10:8000"
+        />
+
+        <View style={styles.serverRow}>
+          <View style={[styles.dot, { backgroundColor: label.color }]} />
+          <Text style={[styles.serverText, { color: label.color }]}>{label.text}</Text>
+          <Pressable onPress={testServer} style={styles.secondaryButton}>
+            <Text style={styles.secondaryButtonText}>Test et</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.help}>
+          Sunucu PDF okuma ve anlam araması için kullanılır. Ulaşılamazsa kelime
+          araması çalışmaya devam eder.
+        </Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#f1f3f4' },
+  content: { padding: 16 },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#5f6368',
+    textTransform: 'uppercase',
+    marginBottom: 6,
+    marginTop: 8,
+  },
+  section: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginBottom: 16 },
+  statsRow: { flexDirection: 'row', marginBottom: 16 },
+  stat: { flex: 1, alignItems: 'center' },
+  statNumber: { fontSize: 28, fontWeight: 'bold', color: '#1a73e8' },
+  statLabel: { color: '#5f6368' },
+  primaryButton: {
+    backgroundColor: '#1a73e8',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  buttonDimmed: { opacity: 0.6 },
+  primaryButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  syncStatus: { marginTop: 12, color: '#333', lineHeight: 20 },
+  label: { color: '#5f6368', marginBottom: 6 },
+  input: {
+    borderWidth: 1,
+    borderColor: '#dadce0',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 14,
+  },
+  serverRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
+  serverText: { flex: 1, fontWeight: '600' },
+  secondaryButton: {
+    borderWidth: 1,
+    borderColor: '#1a73e8',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  secondaryButtonText: { color: '#1a73e8', fontWeight: '600' },
+  help: { marginTop: 12, color: '#5f6368', fontSize: 12, lineHeight: 18 },
+});
