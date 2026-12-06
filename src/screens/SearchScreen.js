@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,14 +11,18 @@ import { useApp } from '../AppContext';
 import DocumentCard from '../components/DocumentCard';
 import { SEARCH_DELAY_MS } from '../config';
 import { search } from '../search';
+import { tokenize } from '../text';
 
 export default function SearchScreen({ navigation }) {
   const { serverUrl, dataVersion } = useApp();
   const [query, setQuery] = useState('');
+  const [resultQuery, setResultQuery] = useState('');
   const [results, setResults] = useState([]);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const requestId = useRef(0);
+
+  const tokens = useMemo(() => tokenize(resultQuery), [resultQuery]);
 
   useEffect(() => {
     const id = ++requestId.current;
@@ -26,6 +30,7 @@ export default function SearchScreen({ navigation }) {
 
     if (!trimmed) {
       setResults([]);
+      setResultQuery('');
       setNote('');
       setLoading(false);
       return;
@@ -36,6 +41,7 @@ export default function SearchScreen({ navigation }) {
       const result = await search(trimmed, serverUrl);
       if (id === requestId.current) {
         setResults(result.rows);
+        setResultQuery(trimmed);
         setNote(result.note);
         setLoading(false);
       }
@@ -89,8 +95,14 @@ export default function SearchScreen({ navigation }) {
           renderItem={({ item }) => (
             <DocumentCard
               doc={item}
+              tokens={tokens}
               onPress={() =>
-                navigation.navigate('Document', { id: item.id, name: item.name })
+                navigation.navigate('Document', {
+                  id: item.id,
+                  name: item.name,
+                  query: resultQuery,
+                  snippet: item.snippet ?? null,
+                })
               }
             />
           )}

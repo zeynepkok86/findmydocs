@@ -3,9 +3,12 @@ import { CHUNK_MAX_LEN } from './config';
 export const normalize = (text) =>
   text
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .replace(/ı/g, 'i')
     .toLowerCase();
+
+export const tokenize = (text) =>
+  normalize(text).split(/[^a-z0-9]+/).filter(Boolean);
 
 export const chunkText = (text, maxLen = CHUNK_MAX_LEN) => {
   const pieces = [];

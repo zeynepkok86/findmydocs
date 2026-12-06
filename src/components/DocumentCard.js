@@ -1,11 +1,20 @@
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { makeExcerpt } from '../highlight';
+import HighlightedText from './HighlightedText';
 
 export const fileType = (name) => name.split('.').pop().toUpperCase();
 
 const TYPE_COLORS = { PDF: '#d93025', DOCX: '#1a73e8', TXT: '#5f6368' };
+const NO_TOKENS = [];
 
-export default function DocumentCard({ doc, onPress }) {
+export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS }) {
   const type = fileType(doc.name);
+
+  const preview = useMemo(
+    () => makeExcerpt(doc.snippet ?? doc.content, tokens),
+    [doc.snippet, doc.content, tokens]
+  );
 
   return (
     <Pressable
@@ -23,9 +32,12 @@ export default function DocumentCard({ doc, onPress }) {
       <Text style={styles.path} numberOfLines={1}>
         {doc.path}
       </Text>
-      <Text style={styles.preview} numberOfLines={3}>
-        {doc.snippet ?? doc.content}
-      </Text>
+      <HighlightedText
+        text={preview}
+        tokens={tokens}
+        style={styles.preview}
+        numberOfLines={3}
+      />
       {(doc.bm25 != null || doc.semantic != null) && (
         <View style={styles.badgeRow}>
           {doc.bm25 != null && (

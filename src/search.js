@@ -1,7 +1,7 @@
 import { RRF_K, SEMANTIC_THRESHOLD, TOP_K } from './config';
 import { getDb } from './db';
 import { cleanServerUrl, embedQuery } from './server';
-import { normalize } from './text';
+import { tokenize } from './text';
 
 let chunkCache = null;
 
@@ -33,7 +33,7 @@ const dot = (a, b) => {
 
 const bm25Search = async (q) => {
   const db = await getDb();
-  const tokens = normalize(q).split(/[^a-z0-9]+/).filter(Boolean);
+  const tokens = tokenize(q);
   if (tokens.length === 0) {
     return [];
   }
