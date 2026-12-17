@@ -130,7 +130,10 @@ export default function SettingsScreen() {
 
         {biometricAvailable && (
           <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>Face ID ile giriş</Text>
+            <View style={styles.switchText}>
+              <Text style={styles.switchLabel}>Cihaz kilidiyle giriş</Text>
+              <Text style={styles.switchHint}>Face ID, Touch ID ya da telefon şifresi</Text>
+            </View>
             <Switch value={biometricEnabled} onValueChange={setBiometricEnabled} />
           </View>
         )}
@@ -198,7 +201,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 8,
   },
+  switchText: { flex: 1, marginRight: 12 },
   switchLabel: { fontSize: 16 },
+  switchHint: { color: '#5f6368', fontSize: 12, marginTop: 2 },
   signOutButton: {
     borderWidth: 1,
     borderColor: '#d93025',

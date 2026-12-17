@@ -23,7 +23,7 @@ export default function LoginScreen() {
     setError('');
     const ok = await signInWithBiometrics();
     if (!ok) {
-      setError('Face ID doğrulanamadı. Şifrenle giriş yapabilirsin.');
+      setError('Cihaz doğrulaması yapılamadı. Uygulama şifrenle giriş yapabilirsin.');
     }
   };
 
@@ -92,8 +92,8 @@ export default function LoginScreen() {
           onPress={handleBiometric}
           style={({ pressed }) => [authStyles.secondaryButton, pressed && authStyles.dimmed]}
         >
-          <Ionicons name="scan-outline" size={20} color="#1a73e8" />
-          <Text style={authStyles.secondaryButtonText}>Face ID ile giriş</Text>
+          <Ionicons name="lock-closed-outline" size={20} color="#1a73e8" />
+          <Text style={authStyles.secondaryButtonText}>Cihaz kilidiyle giriş</Text>
         </Pressable>
       )}
     </AuthLayout>

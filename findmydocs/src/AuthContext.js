@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }) => {
 
   const setBiometricEnabled = async (enabled) => {
     if (enabled) {
-      const ok = await authenticateWithBiometrics("Face ID'yi etkinleştir");
+      const ok = await authenticateWithBiometrics('Cihaz kilidiyle girişi etkinleştir');
       if (!ok) {
         return false;
       }
