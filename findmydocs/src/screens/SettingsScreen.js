@@ -4,11 +4,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { useApp } from '../AppContext';
+import { useAuth } from '../AuthContext';
 import { getCounts } from '../db';
 import { formatSyncSummary, syncFolder } from '../indexer';
 import { checkServer, cleanServerUrl } from '../server';
@@ -22,6 +24,13 @@ const SERVER_LABELS = {
 
 export default function SettingsScreen() {
   const { serverUrl, setServerUrl, dataVersion, notifyDataChanged } = useApp();
+  const {
+    username,
+    biometricAvailable,
+    biometricEnabled,
+    setBiometricEnabled,
+    signOut,
+  } = useAuth();
   const [counts, setCounts] = useState({ documents: 0, chunks: 0 });
   const [syncStatus, setSyncStatus] = useState('');
   const [syncing, setSyncing] = useState(false);
@@ -114,6 +123,25 @@ export default function SettingsScreen() {
           araması çalışmaya devam eder.
         </Text>
       </View>
+
+      <Text style={styles.sectionTitle}>Hesap</Text>
+      <View style={styles.section}>
+        <Text style={styles.accountName}>{username}</Text>
+
+        {biometricAvailable && (
+          <View style={styles.switchRow}>
+            <Text style={styles.switchLabel}>Face ID ile giriş</Text>
+            <Switch value={biometricEnabled} onValueChange={setBiometricEnabled} />
+          </View>
+        )}
+
+        <Pressable
+          onPress={signOut}
+          style={({ pressed }) => [styles.signOutButton, pressed && styles.buttonDimmed]}
+        >
+          <Text style={styles.signOutText}>Çıkış yap</Text>
+        </Pressable>
+      </View>
     </ScrollView>
   );
 }
@@ -163,4 +191,21 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: { color: '#1a73e8', fontWeight: '600' },
   help: { marginTop: 12, color: '#5f6368', fontSize: 12, lineHeight: 18 },
+  accountName: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+  },
+  switchLabel: { fontSize: 16 },
+  signOutButton: {
+    borderWidth: 1,
+    borderColor: '#d93025',
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  signOutText: { color: '#d93025', fontWeight: '600' },
 });

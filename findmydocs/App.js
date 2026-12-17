@@ -1,12 +1,16 @@
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AppProvider } from './src/AppContext';
+import { AuthProvider, useAuth } from './src/AuthContext';
 import DocumentScreen from './src/screens/DocumentScreen';
 import DocumentsScreen from './src/screens/DocumentsScreen';
+import LoginScreen from './src/screens/LoginScreen';
 import OriginalScreen from './src/screens/OriginalScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
 import SearchScreen from './src/screens/SearchScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 
@@ -48,11 +52,21 @@ function Tabs() {
   );
 }
 
-export default function App() {
+function RootNavigator() {
+  const { status } = useAuth();
+
+  if (status === 'loading') {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color="#1a73e8" />
+      </View>
+    );
+  }
+
   return (
-    <AppProvider>
-      <NavigationContainer>
-        <Stack.Navigator>
+    <Stack.Navigator>
+      {status === 'loggedIn' ? (
+        <>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
           <Stack.Screen
             name="Document"
@@ -64,9 +78,29 @@ export default function App() {
             component={OriginalScreen}
             options={({ route }) => ({ title: route.params.name, headerBackTitle: 'Metin' })}
           />
-        </Stack.Navigator>
-      </NavigationContainer>
-      <StatusBar style="auto" />
-    </AppProvider>
+        </>
+      ) : status === 'noAccount' ? (
+        <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
+      ) : (
+        <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+      )}
+    </Stack.Navigator>
   );
 }
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppProvider>
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+        <StatusBar style="auto" />
+      </AppProvider>
+    </AuthProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+});
