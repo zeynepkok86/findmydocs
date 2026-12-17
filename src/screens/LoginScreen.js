@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, TextInput } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../AuthContext';
+import AuthLayout, { authStyles } from '../components/AuthLayout';
+
+export default function LoginScreen() {
+  const {
+    username: savedUsername,
+    signIn,
+    signInWithBiometrics,
+    biometricAvailable,
+    biometricEnabled,
+  } = useAuth();
+  const [username, setUsername] = useState(savedUsername ?? '');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const canUseBiometrics = biometricAvailable && biometricEnabled;
+
+  const handleBiometric = async () => {
+    setError('');
+    const ok = await signInWithBiometrics();
+    if (!ok) {
+      setError('Face ID doğrulanamadı. Şifrenle giriş yapabilirsin.');
+    }
+  };
+
+  useEffect(() => {
+    if (canUseBiometrics) {
+      handleBiometric();
+    }
+  }, []);
+
+  const handleLogin = async () => {
+    if (!username.trim() || !password) {
+      setError('Kullanıcı adı ve şifreyi gir.');
+      return;
+    }
+    setError('');
+    setBusy(true);
+    const ok = await signIn(username, password);
+    if (!ok) {
+      setError('Kullanıcı adı ya da şifre hatalı.');
+      setPassword('');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthLayout subtitle="Belgelerine ulaşmak için giriş yap.">
+      <Text style={authStyles.label}>Kullanıcı adı</Text>
+      <TextInput
+        style={authStyles.input}
+        value={username}
+        onChangeText={setUsername}
+        autoCapitalize="none"
+        autoCorrect={false}
+        textContentType="username"
+      />
+
+      <Text style={authStyles.label}>Şifre</Text>
+      <TextInput
+        style={authStyles.input}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        textContentType="password"
+        onSubmitEditing={handleLogin}
+      />
+
+      {error !== '' && <Text style={authStyles.error}>{error}</Text>}
+
+      <Pressable
+        onPress={handleLogin}
+        disabled={busy}
+        style={({ pressed }) => [
+          authStyles.primaryButton,
+          (pressed || busy) && authStyles.dimmed,
+        ]}
+      >
+        {busy ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={authStyles.primaryButtonText}>Giriş yap</Text>
+        )}
+      </Pressable>
+
+      {canUseBiometrics && (
+        <Pressable
+          onPress={handleBiometric}
+          style={({ pressed }) => [authStyles.secondaryButton, pressed && authStyles.dimmed]}
+        >
+          <Ionicons name="scan-outline" size={20} color="#1a73e8" />
+          <Text style={authStyles.secondaryButtonText}>Face ID ile giriş</Text>
+        </Pressable>
+      )}
+    </AuthLayout>
+  );
+}

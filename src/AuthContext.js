@@ -1,0 +1,90 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  authenticateWithBiometrics,
+  createAccount,
+  getAccount,
+  isBiometricAvailable,
+  isBiometricEnabled,
+  saveBiometricEnabled,
+  verifyPassword,
+} from './auth';
+
+const AuthContext = createContext(null);
+
+export const AuthProvider = ({ children }) => {
+  const [status, setStatus] = useState('loading');
+  const [username, setUsername] = useState(null);
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [biometricEnabled, setBiometricEnabledState] = useState(false);
+
+  useEffect(() => {
+    const init = async () => {
+      const account = await getAccount();
+      setBiometricAvailable(await isBiometricAvailable());
+      setBiometricEnabledState(await isBiometricEnabled());
+      if (account) {
+        setUsername(account.username);
+        setStatus('loggedOut');
+      } else {
+        setStatus('noAccount');
+      }
+    };
+    init();
+  }, []);
+
+  const signUp = async (name, password) => {
+    const account = await createAccount(name, password);
+    setUsername(account.username);
+    setStatus('loggedIn');
+  };
+
+  const signIn = async (name, password) => {
+    const ok = await verifyPassword(name, password);
+    if (ok) {
+      setStatus('loggedIn');
+    }
+    return ok;
+  };
+
+  const signInWithBiometrics = async () => {
+    const ok = await authenticateWithBiometrics('FindMyDocs girişi');
+    if (ok) {
+      setStatus('loggedIn');
+    }
+    return ok;
+  };
+
+  const signOut = () => setStatus('loggedOut');
+
+  const setBiometricEnabled = async (enabled) => {
+    if (enabled) {
+      const ok = await authenticateWithBiometrics("Face ID'yi etkinleştir");
+      if (!ok) {
+        return false;
+      }
+    }
+    await saveBiometricEnabled(enabled);
+    setBiometricEnabledState(enabled);
+    return true;
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        status,
+        username,
+        biometricAvailable,
+        biometricEnabled,
+        signUp,
+        signIn,
+        signInWithBiometrics,
+        signOut,
+        setBiometricEnabled,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => useContext(AuthContext);
