@@ -32,6 +32,16 @@ export const initDb = async () => {
       vec TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id);
+    CREATE TABLE IF NOT EXISTS tags (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      color TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS document_tags (
+      doc_id INTEGER NOT NULL,
+      tag_id INTEGER NOT NULL,
+      PRIMARY KEY (doc_id, tag_id)
+    );
     CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(name, content);
     DELETE FROM docs_fts;
   `);

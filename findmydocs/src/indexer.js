@@ -48,6 +48,7 @@ const deleteDocument = async (db, row) => {
   await db.runAsync('DELETE FROM documents WHERE id = ?', row.id);
   await db.runAsync('DELETE FROM docs_fts WHERE rowid = ?', row.id);
   await db.runAsync('DELETE FROM chunks WHERE doc_id = ?', row.id);
+  await db.runAsync('DELETE FROM document_tags WHERE doc_id = ?', row.id);
 };
 
 const embedMissing = async (db, serverUrl, serverOk, onProgress) => {

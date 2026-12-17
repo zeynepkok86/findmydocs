@@ -7,18 +7,24 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useApp } from '../AppContext';
 import { fileType } from '../components/DocumentCard';
 import HighlightedText from '../components/HighlightedText';
+import TagChip from '../components/TagChip';
 import { getDocument } from '../db';
 import { findMatches, findTargetParagraph } from '../highlight';
 import { hasOriginal } from '../originals';
+import { getDocumentTagIds, listTags, setDocumentTag } from '../tags';
 import { tokenize } from '../text';
 
 const VIEWABLE_TYPES = ['PDF', 'DOCX'];
 
 export default function DocumentScreen({ route, navigation }) {
   const { id, query = '', snippet = null } = route.params;
+  const { dataVersion, notifyDataChanged } = useApp();
   const [doc, setDoc] = useState(null);
+  const [allTags, setAllTags] = useState([]);
+  const [docTagIds, setDocTagIds] = useState(new Set());
   const scrollRef = useRef(null);
   const hasScrolled = useRef(false);
 
@@ -27,6 +33,24 @@ export default function DocumentScreen({ route, navigation }) {
   useEffect(() => {
     getDocument(id).then(setDoc);
   }, [id]);
+
+  useEffect(() => {
+    listTags().then(setAllTags);
+    getDocumentTagIds(id).then((ids) => setDocTagIds(new Set(ids)));
+  }, [id, dataVersion]);
+
+  const toggleTag = async (tagId) => {
+    const enabled = !docTagIds.has(tagId);
+    await setDocumentTag(id, tagId, enabled);
+    const next = new Set(docTagIds);
+    if (enabled) {
+      next.add(tagId);
+    } else {
+      next.delete(tagId);
+    }
+    setDocTagIds(next);
+    notifyDataChanged();
+  };
 
   const canOpenOriginal =
     doc !== null &&
@@ -95,6 +119,25 @@ export default function DocumentScreen({ route, navigation }) {
         <Text style={styles.path}>{doc.path}</Text>
       </View>
 
+      <View style={styles.tagSection}>
+        {allTags.length === 0 ? (
+          <Text style={styles.tagHint}>
+            Etiket eklemek için önce Etiketler sekmesinden etiket oluştur.
+          </Text>
+        ) : (
+          <View style={styles.tagRow}>
+            {allTags.map((tag) => (
+              <TagChip
+                key={tag.id}
+                tag={tag}
+                selected={docTagIds.has(tag.id)}
+                onPress={() => toggleTag(tag.id)}
+              />
+            ))}
+          </View>
+        )}
+      </View>
+
       {banner && <Text style={styles.banner}>{banner}</Text>}
 
       {paragraphs.map((paragraph, i) => (
@@ -123,6 +166,9 @@ const styles = StyleSheet.create({
   meta: { marginBottom: 12 },
   type: { color: '#1a73e8', fontWeight: 'bold', marginBottom: 4 },
   path: { color: '#777', fontSize: 12 },
+  tagSection: { marginBottom: 12 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  tagHint: { color: '#5f6368', fontSize: 12 },
   banner: {
     backgroundColor: '#fef7e0',
     color: '#7a5a00',

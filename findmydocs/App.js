@@ -13,6 +13,7 @@ import OriginalScreen from './src/screens/OriginalScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import SearchScreen from './src/screens/SearchScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
+import TagsScreen from './src/screens/TagsScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -20,6 +21,7 @@ const Stack = createNativeStackNavigator();
 const TAB_ICONS = {
   Search: 'search',
   Documents: 'documents-outline',
+  Tags: 'pricetags-outline',
   Settings: 'settings-outline',
 };
 
@@ -42,6 +44,11 @@ function Tabs() {
         name="Documents"
         component={DocumentsScreen}
         options={{ title: 'Belgeler', tabBarLabel: 'Belgeler' }}
+      />
+      <Tab.Screen
+        name="Tags"
+        component={TagsScreen}
+        options={{ title: 'Etiketler', tabBarLabel: 'Etiketler' }}
       />
       <Tab.Screen
         name="Settings"

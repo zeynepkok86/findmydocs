@@ -2,13 +2,14 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { makeExcerpt } from '../highlight';
 import HighlightedText from './HighlightedText';
+import TagChip from './TagChip';
 
 export const fileType = (name) => name.split('.').pop().toUpperCase();
 
 const TYPE_COLORS = { PDF: '#d93025', DOCX: '#1a73e8', TXT: '#5f6368' };
 const NO_TOKENS = [];
 
-export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS }) {
+export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS, tags }) {
   const type = fileType(doc.name);
 
   const preview = useMemo(
@@ -38,6 +39,13 @@ export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS }) {
         style={styles.preview}
         numberOfLines={3}
       />
+      {tags && tags.length > 0 && (
+        <View style={styles.tagRow}>
+          {tags.map((tag) => (
+            <TagChip key={tag.id} tag={tag} small />
+          ))}
+        </View>
+      )}
       {(doc.bm25 != null || doc.semantic != null) && (
         <View style={styles.badgeRow}>
           {doc.bm25 != null && (
@@ -76,6 +84,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontWeight: 'bold', fontSize: 15 },
   path: { color: '#777', fontSize: 12, marginBottom: 6 },
   preview: { color: '#333', lineHeight: 20 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   badgeRow: { flexDirection: 'row', marginTop: 8 },
   badge: {
     fontSize: 11,
