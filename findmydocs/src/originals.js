@@ -36,4 +36,10 @@ export const deleteOriginal = (uri) => {
   }
 };
 
+export const deleteAllOriginals = () => {
+  if (originalsDir.exists) {
+    originalsDir.delete();
+  }
+};
+
 export const originalsRootUri = () => Paths.document.uri;

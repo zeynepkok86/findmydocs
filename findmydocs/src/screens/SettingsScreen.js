@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +13,7 @@ import {
 import { useApp } from '../AppContext';
 import { useAuth } from '../AuthContext';
 import { getCounts } from '../db';
-import { formatSyncSummary, syncFolder } from '../indexer';
+import { clearIndex, formatSyncSummary, syncFolder } from '../indexer';
 import { checkServer, cleanServerUrl } from '../server';
 
 const SERVER_LABELS = {
@@ -63,6 +64,25 @@ export default function SettingsScreen() {
     }
   };
 
+  const handleClear = () => {
+    Alert.alert(
+      'İndeksi temizle',
+      'İndekslenmiş tüm belgeler uygulamadan kaldırılacak. Telefonundaki dosyalar silinmez, etiketlerin kalır. Devam edilsin mi?',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Temizle',
+          style: 'destructive',
+          onPress: async () => {
+            await clearIndex();
+            setSyncStatus('İndeks temizlendi.');
+            notifyDataChanged();
+          },
+        },
+      ]
+    );
+  };
+
   const label = SERVER_LABELS[serverState];
 
   return (
@@ -96,6 +116,17 @@ export default function SettingsScreen() {
         </Pressable>
 
         {syncStatus !== '' && <Text style={styles.syncStatus}>{syncStatus}</Text>}
+
+        <Pressable
+          onPress={handleClear}
+          disabled={syncing || counts.documents === 0}
+          style={({ pressed }) => [
+            styles.clearButton,
+            (pressed || syncing || counts.documents === 0) && styles.buttonDimmed,
+          ]}
+        >
+          <Text style={styles.clearText}>İndeksi temizle</Text>
+        </Pressable>
       </View>
 
       <Text style={styles.sectionTitle}>Sunucu</Text>
@@ -174,6 +205,8 @@ const styles = StyleSheet.create({
   buttonDimmed: { opacity: 0.6 },
   primaryButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
   syncStatus: { marginTop: 12, color: '#333', lineHeight: 20 },
+  clearButton: { alignItems: 'center', paddingVertical: 10, marginTop: 8 },
+  clearText: { color: '#d93025', fontWeight: '600' },
   label: { color: '#5f6368', marginBottom: 6 },
   input: {
     borderWidth: 1,

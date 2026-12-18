@@ -2,7 +2,7 @@ import { Directory } from 'expo-file-system';
 import { SUPPORTED_EXTENSIONS } from './config';
 import { getDb } from './db';
 import { isPdf, readText } from './extract';
-import { deleteOriginal, hasOriginal, saveOriginal } from './originals';
+import { deleteAllOriginals, deleteOriginal, hasOriginal, saveOriginal } from './originals';
 import { clearChunkCache } from './search';
 import { checkServer, cleanServerUrl, embedTexts } from './server';
 import { chunkText, normalize } from './text';
@@ -192,6 +192,18 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
 
   clearChunkCache();
   return summary;
+};
+
+export const clearIndex = async () => {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM document_tags');
+    await db.runAsync('DELETE FROM chunks');
+    await db.runAsync('DELETE FROM docs_fts');
+    await db.runAsync('DELETE FROM documents');
+  });
+  deleteAllOriginals();
+  clearChunkCache();
 };
 
 export const formatSyncSummary = (s) =>
