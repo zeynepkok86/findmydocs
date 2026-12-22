@@ -1,35 +1,61 @@
 import { useLayoutEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import { WebView } from 'react-native-webview';
 import { originalsRootUri } from '../originals';
 
+const MIME_TYPES = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+const mimeTypeOf = (name) => MIME_TYPES[name.split('.').pop().toLowerCase()];
+
 export default function OriginalScreen({ route, navigation }) {
-  const { uri } = route.params;
+  const { uri, name } = route.params;
   const [failed, setFailed] = useState(false);
 
-  const share = () => {
-    Sharing.shareAsync(uri).catch(() => {});
+  const openExternally = () => {
+    Sharing.shareAsync(uri, {
+      mimeType: mimeTypeOf(name),
+      dialogTitle: name,
+    }).catch(() => {});
   };
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <Pressable onPress={share} hitSlop={10}>
+        <Pressable onPress={openExternally} hitSlop={10}>
           <Ionicons name="share-outline" size={24} color="#1a73e8" />
         </Pressable>
       ),
     });
   }, [navigation, uri]);
 
-  if (failed) {
+  if (Platform.OS === 'android' || failed) {
     return (
       <View style={styles.center}>
+        <Ionicons name="document-outline" size={56} color="#1a73e8" />
+        <Text style={styles.fileName}>{name}</Text>
         <Text style={styles.message}>
-          Bu dosya uygulama içinde gösterilemedi. Sağ üstteki paylaş düğmesiyle başka
-          bir uygulamada açabilirsin.
+          {Platform.OS === 'android'
+            ? 'Android, PDF ve Word dosyalarını uygulama içinde gösteremiyor. Dosyayı telefonundaki bir uygulamada açabilirsin.'
+            : 'Bu dosya uygulama içinde gösterilemedi. Başka bir uygulamada açabilirsin.'}
         </Text>
+        <Pressable
+          onPress={openExternally}
+          style={({ pressed }) => [styles.button, pressed && styles.dimmed]}
+        >
+          <Text style={styles.buttonText}>Başka bir uygulamada aç</Text>
+        </Pressable>
       </View>
     );
   }
@@ -53,6 +79,22 @@ export default function OriginalScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   webview: { flex: 1 },
   loading: { position: 'absolute', top: 40, left: 0, right: 0 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  message: { color: '#5f6368', textAlign: 'center', lineHeight: 20 },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    backgroundColor: '#fff',
+  },
+  fileName: { fontSize: 17, fontWeight: '600', marginTop: 12, textAlign: 'center' },
+  message: { color: '#5f6368', textAlign: 'center', lineHeight: 20, marginTop: 8 },
+  button: {
+    backgroundColor: '#1a73e8',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginTop: 20,
+  },
+  buttonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  dimmed: { opacity: 0.6 },
 });
