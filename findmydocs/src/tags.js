@@ -67,6 +67,18 @@ export const setDocumentTag = async (docId, tagId, enabled) => {
   }
 };
 
+export const getDocumentsByTag = async (tagId) => {
+  const db = await getDb();
+  return db.getAllAsync(
+    `SELECT d.id, d.path, d.name, d.content
+     FROM documents d
+     JOIN document_tags dt ON dt.doc_id = d.id
+     WHERE dt.tag_id = ?
+     ORDER BY d.name COLLATE NOCASE`,
+    tagId
+  );
+};
+
 export const getTagsByDocument = async () => {
   const db = await getDb();
   const rows = await db.getAllAsync(

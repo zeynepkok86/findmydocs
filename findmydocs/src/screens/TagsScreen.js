@@ -33,7 +33,7 @@ function ColorPicker({ value, onChange }) {
   );
 }
 
-export default function TagsScreen() {
+export default function TagsScreen({ navigation }) {
   const { dataVersion, notifyDataChanged } = useApp();
   const [tags, setTags] = useState([]);
   const [name, setName] = useState('');
@@ -136,12 +136,26 @@ export default function TagsScreen() {
         }
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => openEditor(item)}
+            onPress={() =>
+              navigation.navigate('TagDocuments', {
+                id: item.id,
+                name: item.name,
+                color: item.color,
+              })
+            }
             style={({ pressed }) => [styles.row, pressed && styles.dimmed]}
           >
             <View style={[styles.rowDot, { backgroundColor: item.color }]} />
             <Text style={styles.rowName}>{item.name}</Text>
             <Text style={styles.rowCount}>{item.count} belge</Text>
+            <Pressable
+              onPress={() => openEditor(item)}
+              hitSlop={10}
+              style={styles.editButton}
+              accessibilityLabel={`${item.name} etiketini düzenle`}
+            >
+              <Ionicons name="pencil-outline" size={18} color="#1a73e8" />
+            </Pressable>
             <Ionicons name="chevron-forward" size={18} color="#9aa0a6" />
           </Pressable>
         )}
@@ -239,6 +253,7 @@ const styles = StyleSheet.create({
   rowDot: { width: 14, height: 14, borderRadius: 7, marginRight: 12 },
   rowName: { flex: 1, fontSize: 16, fontWeight: '500' },
   rowCount: { color: '#5f6368', marginRight: 6 },
+  editButton: { paddingHorizontal: 8, marginRight: 4 },
   modal: { flex: 1, backgroundColor: '#fff', padding: 20 },
   modalHeader: {
     flexDirection: 'row',

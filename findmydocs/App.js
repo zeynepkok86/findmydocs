@@ -13,6 +13,7 @@ import OriginalScreen from './src/screens/OriginalScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import SearchScreen from './src/screens/SearchScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
+import TagDocumentsScreen from './src/screens/TagDocumentsScreen';
 import TagsScreen from './src/screens/TagsScreen';
 
 const Tab = createBottomTabNavigator();
@@ -75,6 +76,11 @@ function RootNavigator() {
       {status === 'loggedIn' ? (
         <>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+          <Stack.Screen
+            name="TagDocuments"
+            component={TagDocumentsScreen}
+            options={({ route }) => ({ title: route.params.name, headerBackTitle: 'Etiketler' })}
+          />
           <Stack.Screen
             name="Document"
             component={DocumentScreen}
