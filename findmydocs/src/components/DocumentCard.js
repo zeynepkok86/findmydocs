@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDate } from '../documentList';
-import { fileType, typeColor } from '../fileTypes';
+import { displayPath, documentType, typeColor } from '../fileTypes';
 import { makeExcerpt } from '../highlight';
 import HighlightedText from './HighlightedText';
 import TagChip from './TagChip';
@@ -9,7 +9,7 @@ import TagChip from './TagChip';
 const NO_TOKENS = [];
 
 export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS, tags }) {
-  const type = fileType(doc.name);
+  const type = documentType(doc);
 
   const preview = useMemo(
     () => makeExcerpt(doc.snippet ?? doc.content, tokens),
@@ -31,7 +31,7 @@ export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS, tags })
         {doc.mtime ? <Text style={styles.date}>{formatDate(doc.mtime)}</Text> : null}
       </View>
       <Text style={styles.path} numberOfLines={1}>
-        {doc.path}
+        {displayPath(doc)}
       </Text>
       <HighlightedText
         text={preview}

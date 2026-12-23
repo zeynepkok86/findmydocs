@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { fileType, typeColor } from '../fileTypes';
+import { documentType, typeColor } from '../fileTypes';
 
-export default function DocumentRow({ name, detail, onPress }) {
-  const type = fileType(name);
+export default function DocumentRow({ doc, detail, onPress }) {
+  const type = documentType(doc);
 
   return (
     <Pressable
@@ -12,7 +12,7 @@ export default function DocumentRow({ name, detail, onPress }) {
     >
       <Text style={[styles.type, { backgroundColor: typeColor(type) }]}>{type}</Text>
       <Text style={styles.name} numberOfLines={1}>
-        {name}
+        {doc.name}
       </Text>
       {detail && <Text style={styles.detail}>{detail}</Text>}
       <Ionicons name="chevron-forward" size={16} color="#9aa0a6" />

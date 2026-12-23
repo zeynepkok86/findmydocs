@@ -95,7 +95,7 @@ export const findTargetParagraph = (paragraphs, tokens, snippet) => {
   if (snippet) {
     const index = paragraphs.findIndex((p) => {
       const head = p.trim().slice(0, 40);
-      return head.length >= 5 && snippet.startsWith(head);
+      return head.length >= 5 && snippet.includes(head);
     });
     if (index !== -1) {
       return index;

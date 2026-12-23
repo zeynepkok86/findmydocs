@@ -69,7 +69,7 @@ export default function RecentActivity({ onSelectSearch, onOpenDocument }) {
         <View style={styles.section}>
           <Text style={[styles.title, styles.docsTitle]}>Son açılan belgeler</Text>
           {docs.map((doc) => (
-            <DocumentRow key={doc.id} name={doc.name} onPress={() => onOpenDocument(doc)} />
+            <DocumentRow key={doc.id} doc={doc} onPress={() => onOpenDocument(doc)} />
           ))}
         </View>
       )}

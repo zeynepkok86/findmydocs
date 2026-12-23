@@ -1,0 +1,181 @@
+import { useEffect, useLayoutEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { usePreventRemove } from '@react-navigation/native';
+import { useApp } from '../AppContext';
+import { getDocument } from '../db';
+import { createNote, deleteNote, embedNotes, updateNote } from '../notes';
+
+const EMPTY_NOTE = { title: '', content: '' };
+
+export default function NoteEditorScreen({ route, navigation }) {
+  const noteId = route.params?.id ?? null;
+  const { serverUrl, notifyDataChanged } = useApp();
+  const [saved, setSaved] = useState(noteId === null ? EMPTY_NOTE : null);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [finished, setFinished] = useState(null);
+
+  useEffect(() => {
+    if (noteId === null) {
+      return;
+    }
+    getDocument(noteId).then((doc) => {
+      setTitle(doc.name);
+      setContent(doc.content);
+      setSaved({ title: doc.name, content: doc.content });
+    });
+  }, [noteId]);
+
+  const isDirty =
+    saved !== null && (title !== saved.title || content !== saved.content);
+
+  usePreventRemove(isDirty && finished === null, ({ data }) => {
+    Alert.alert('Not kaydedilmedi', 'Yaptığın değişiklikler silinsin mi?', [
+      { text: 'Yazmaya devam et', style: 'cancel' },
+      {
+        text: 'Değişiklikleri sil',
+        style: 'destructive',
+        onPress: () => navigation.dispatch(data.action),
+      },
+    ]);
+  });
+
+  // Leave only after the unsaved-changes guard above has been released.
+  useEffect(() => {
+    if (finished === 'saved') {
+      navigation.goBack();
+    } else if (finished === 'deleted') {
+      navigation.popToTop();
+    }
+  }, [finished, navigation]);
+
+  const handleSave = async () => {
+    if (busy) {
+      return;
+    }
+    if (!title.trim() && !content.trim()) {
+      Alert.alert('Not boş', 'Kaydetmek için bir başlık ya da metin yaz.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (noteId === null) {
+        await createNote(title, content);
+      } else {
+        await updateNote(noteId, title, content);
+      }
+      notifyDataChanged();
+      setFinished('saved');
+      embedNotes(serverUrl).then(notifyDataChanged);
+    } catch {
+      setBusy(false);
+      Alert.alert('Not kaydedilemedi', 'Lütfen tekrar dene.');
+    }
+  };
+
+  const handleDelete = () => {
+    Alert.alert('Notu sil', 'Bu not kalıcı olarak silinecek. Devam edilsin mi?', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteNote(noteId);
+          notifyDataChanged();
+          setFinished('deleted');
+        },
+      },
+    ]);
+  };
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+          <Text style={styles.cancel}>Vazgeç</Text>
+        </Pressable>
+      ),
+      headerRight: () => (
+        <Pressable onPress={handleSave} disabled={busy} hitSlop={10}>
+          <Text style={[styles.save, busy && styles.dimmed]}>Kaydet</Text>
+        </Pressable>
+      ),
+    });
+  }, [navigation, noteId, title, content, busy, serverUrl]);
+
+  if (saved === null) {
+    return <ActivityIndicator style={styles.loading} color="#1a73e8" />;
+  }
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+    >
+      <TextInput
+        style={styles.title}
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Başlık"
+        placeholderTextColor="#9aa0a6"
+        maxLength={80}
+        autoFocus={noteId === null}
+      />
+      <TextInput
+        style={styles.body}
+        value={content}
+        onChangeText={setContent}
+        placeholder="Notunu buraya yaz..."
+        placeholderTextColor="#9aa0a6"
+        multiline
+        scrollEnabled={false}
+        textAlignVertical="top"
+      />
+
+      {noteId !== null && (
+        <Pressable
+          onPress={handleDelete}
+          style={({ pressed }) => [styles.deleteButton, pressed && styles.dimmed]}
+        >
+          <Ionicons name="trash-outline" size={18} color="#d93025" />
+          <Text style={styles.deleteText}>Notu sil</Text>
+        </Pressable>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { marginTop: 40 },
+  container: { flex: 1, backgroundColor: '#fff' },
+  content: { padding: 20, paddingBottom: 60 },
+  cancel: { color: '#5f6368', fontSize: 16 },
+  save: { color: '#1a73e8', fontSize: 16, fontWeight: '600' },
+  dimmed: { opacity: 0.5 },
+  title: { fontSize: 22, fontWeight: '700', color: '#202124', marginBottom: 12 },
+  body: { fontSize: 16, lineHeight: 24, color: '#202124', minHeight: 260 },
+  deleteButton: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#d93025',
+    borderRadius: 8,
+    paddingVertical: 12,
+    marginTop: 32,
+  },
+  deleteText: { color: '#d93025', fontWeight: '600', marginLeft: 8 },
+});

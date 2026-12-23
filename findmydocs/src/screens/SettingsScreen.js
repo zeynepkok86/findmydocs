@@ -67,7 +67,7 @@ export default function SettingsScreen() {
   const handleClear = () => {
     Alert.alert(
       'İndeksi temizle',
-      'İndekslenmiş tüm belgeler uygulamadan kaldırılacak. Telefonundaki dosyalar silinmez, etiketlerin kalır. Devam edilsin mi?',
+      'İndekslenmiş tüm belgeler uygulamadan kaldırılacak. Telefonundaki dosyalar, notların ve etiketlerin silinmez. Devam edilsin mi?',
       [
         { text: 'Vazgeç', style: 'cancel' },
         {

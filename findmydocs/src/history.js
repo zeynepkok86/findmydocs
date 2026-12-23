@@ -40,7 +40,7 @@ export const addRecentDocument = async (docId) => {
 export const listRecentDocuments = async () => {
   const db = await getDb();
   return db.getAllAsync(
-    `SELECT d.id, d.name
+    `SELECT d.id, d.path, d.name
      FROM recent_documents r
      JOIN documents d ON d.id = r.doc_id
      ORDER BY r.opened_at DESC

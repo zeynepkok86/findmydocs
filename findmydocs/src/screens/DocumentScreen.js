@@ -12,7 +12,7 @@ import DocumentRow from '../components/DocumentRow';
 import HighlightedText from '../components/HighlightedText';
 import TagChip from '../components/TagChip';
 import { getDocument } from '../db';
-import { fileType } from '../fileTypes';
+import { displayPath, documentType, isNote } from '../fileTypes';
 import { findMatches, findTargetParagraph } from '../highlight';
 import { addRecentDocument } from '../history';
 import { hasOriginal } from '../originals';
@@ -40,11 +40,16 @@ export default function DocumentScreen({ route, navigation }) {
         getDocument(id),
         findSimilarDocuments(id).catch(() => []),
       ]);
-      setSimilar(similarDocs);
-      setDoc(document);
-      await addRecentDocument(id);
+      if (document) {
+        setSimilar(similarDocs);
+        setDoc(document);
+      }
     };
     load();
+  }, [id, dataVersion]);
+
+  useEffect(() => {
+    addRecentDocument(id);
   }, [id]);
 
   useEffect(() => {
@@ -65,14 +70,26 @@ export default function DocumentScreen({ route, navigation }) {
     notifyDataChanged();
   };
 
+  const canEdit = doc !== null && isNote(doc);
+
   const canOpenOriginal =
     doc !== null &&
-    VIEWABLE_TYPES.includes(fileType(doc.name)) &&
+    VIEWABLE_TYPES.includes(documentType(doc)) &&
     hasOriginal(doc.local_uri);
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerRight: canOpenOriginal
+      title: doc?.name ?? route.params.name,
+      headerRight: canEdit
+        ? () => (
+            <Pressable
+              hitSlop={10}
+              onPress={() => navigation.navigate('NoteEditor', { id })}
+            >
+              <Text style={styles.headerButton}>Düzenle</Text>
+            </Pressable>
+          )
+        : canOpenOriginal
         ? () => (
             <Pressable
               hitSlop={10}
@@ -85,7 +102,7 @@ export default function DocumentScreen({ route, navigation }) {
           )
         : undefined,
     });
-  }, [navigation, canOpenOriginal, doc]);
+  }, [navigation, canEdit, canOpenOriginal, doc, id, route.params.name]);
 
   const paragraphs = useMemo(() => (doc ? doc.content.split('\n') : []), [doc]);
 
@@ -128,8 +145,8 @@ export default function DocumentScreen({ route, navigation }) {
       contentContainerStyle={styles.content}
     >
       <View style={styles.meta}>
-        <Text style={styles.type}>{fileType(doc.name)}</Text>
-        <Text style={styles.path}>{doc.path}</Text>
+        <Text style={styles.type}>{documentType(doc)}</Text>
+        <Text style={styles.path}>{displayPath(doc)}</Text>
       </View>
 
       <View style={styles.tagSection}>
@@ -157,7 +174,7 @@ export default function DocumentScreen({ route, navigation }) {
           {similar.map((item) => (
             <DocumentRow
               key={item.id}
-              name={item.name}
+              doc={item}
               detail={`Benzerlik ${item.score.toFixed(2)}`}
               onPress={() =>
                 navigation.push('Document', { id: item.id, name: item.name })

@@ -1,4 +1,4 @@
-import { fileType } from './fileTypes';
+import { documentType } from './fileTypes';
 
 export const SORT_OPTIONS = [
   { key: 'newest', label: 'En yeni' },
@@ -16,7 +16,7 @@ export const filterAndSort = (docs, { tagId, type, sort, tagsByDoc }) =>
   docs
     .filter(
       (doc) =>
-        (type === null || fileType(doc.name) === type) &&
+        (type === null || documentType(doc) === type) &&
         (tagId === null || (tagsByDoc.get(doc.id) ?? []).some((t) => t.id === tagId))
     )
     .sort(COMPARATORS[sort]);

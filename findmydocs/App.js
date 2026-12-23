@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from './src/AuthContext';
 import DocumentScreen from './src/screens/DocumentScreen';
 import DocumentsScreen from './src/screens/DocumentsScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import NoteEditorScreen from './src/screens/NoteEditorScreen';
 import OriginalScreen from './src/screens/OriginalScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import SearchScreen from './src/screens/SearchScreen';
@@ -90,6 +91,14 @@ function RootNavigator() {
             name="Original"
             component={OriginalScreen}
             options={({ route }) => ({ title: route.params.name, headerBackTitle: 'Metin' })}
+          />
+          <Stack.Screen
+            name="NoteEditor"
+            component={NoteEditorScreen}
+            options={({ route }) => ({
+              title: route.params?.id ? 'Notu düzenle' : 'Yeni not',
+              presentation: 'modal',
+            })}
           />
         </>
       ) : status === 'noAccount' ? (

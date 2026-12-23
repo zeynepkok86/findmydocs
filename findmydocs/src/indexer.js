@@ -2,6 +2,7 @@ import { Directory } from 'expo-file-system';
 import { SUPPORTED_EXTENSIONS } from './config';
 import { getDb } from './db';
 import { isPdf, readText } from './extract';
+import { isNote, NOTE_PREFIX } from './fileTypes';
 import { deleteAllOriginals, deleteOriginal, hasOriginal, saveOriginal } from './originals';
 import { clearChunkCache } from './search';
 import { checkServer, cleanServerUrl, embedTexts } from './server';
@@ -23,7 +24,7 @@ const walk = (dir, prefix, out) => {
   }
 };
 
-const writeFts = async (db, id, name, text) => {
+export const writeFts = async (db, id, name, text) => {
   await db.runAsync('DELETE FROM docs_fts WHERE rowid = ?', id);
   await db.runAsync(
     'INSERT INTO docs_fts (rowid, name, content) VALUES (?, ?, ?)',
@@ -43,7 +44,7 @@ const storeOriginal = async (db, file, docId) => {
   }
 };
 
-const deleteDocument = async (db, row) => {
+export const deleteDocument = async (db, row) => {
   deleteOriginal(row.local_uri);
   await db.runAsync('DELETE FROM documents WHERE id = ?', row.id);
   await db.runAsync('DELETE FROM docs_fts WHERE rowid = ?', row.id);
@@ -52,9 +53,15 @@ const deleteDocument = async (db, row) => {
   await db.runAsync('DELETE FROM recent_documents WHERE doc_id = ?', row.id);
 };
 
-const embedMissing = async (db, serverUrl, serverOk, onProgress) => {
+// A note's title is written by the user and often names the topic, so it is embedded too.
+const embeddingText = (doc) =>
+  isNote(doc) && !doc.content.trimStart().startsWith(doc.name)
+    ? `${doc.name}\n${doc.content}`
+    : doc.content;
+
+export const embedMissing = async (db, serverUrl, serverOk, onProgress = () => {}) => {
   const missing = await db.getAllAsync(
-    `SELECT d.id, d.content FROM documents d
+    `SELECT d.id, d.path, d.name, d.content FROM documents d
      WHERE NOT EXISTS (SELECT 1 FROM chunks c WHERE c.doc_id = d.id)`
   );
 
@@ -62,7 +69,7 @@ const embedMissing = async (db, serverUrl, serverOk, onProgress) => {
   let pending = 0;
 
   for (const doc of missing) {
-    const pieces = chunkText(doc.content);
+    const pieces = chunkText(embeddingText(doc));
     if (pieces.length === 0) {
       continue;
     }
@@ -74,6 +81,15 @@ const embedMissing = async (db, serverUrl, serverOk, onProgress) => {
       onProgress(`Vektörleniyor: ${embedded + 1}/${missing.length}`);
       const vectors = await embedTexts(pieces, serverUrl);
       await db.withTransactionAsync(async () => {
+        // The document may have been edited or deleted while the server was working.
+        const current = await db.getFirstAsync(
+          'SELECT name, content FROM documents WHERE id = ?',
+          doc.id
+        );
+        if (current?.content !== doc.content || current.name !== doc.name) {
+          return;
+        }
+        await db.runAsync('DELETE FROM chunks WHERE doc_id = ?', doc.id);
         for (let i = 0; i < pieces.length; i++) {
           await db.runAsync(
             'INSERT INTO chunks (doc_id, idx, text, vec) VALUES (?, ?, ?, ?)',
@@ -198,11 +214,13 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
 export const clearIndex = async () => {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
-    await db.runAsync('DELETE FROM document_tags');
-    await db.runAsync('DELETE FROM recent_documents');
-    await db.runAsync('DELETE FROM chunks');
-    await db.runAsync('DELETE FROM docs_fts');
-    await db.runAsync('DELETE FROM documents');
+    // Notes exist only inside the app, so they are never cleared with the index.
+    const synced = `SELECT id FROM documents WHERE path NOT LIKE '${NOTE_PREFIX}%'`;
+    await db.runAsync(`DELETE FROM document_tags WHERE doc_id IN (${synced})`);
+    await db.runAsync(`DELETE FROM recent_documents WHERE doc_id IN (${synced})`);
+    await db.runAsync(`DELETE FROM chunks WHERE doc_id IN (${synced})`);
+    await db.runAsync(`DELETE FROM docs_fts WHERE rowid IN (${synced})`);
+    await db.runAsync(`DELETE FROM documents WHERE id IN (${synced})`);
   });
   deleteAllOriginals();
   clearChunkCache();

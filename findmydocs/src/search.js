@@ -160,7 +160,10 @@ export const findSimilarDocuments = async (docId) => {
   const db = await getDb();
   const similar = [];
   for (const { id, score } of ranked) {
-    const row = await db.getFirstAsync('SELECT id, name FROM documents WHERE id = ?', id);
+    const row = await db.getFirstAsync(
+      'SELECT id, path, name FROM documents WHERE id = ?',
+      id
+    );
     if (row) {
       similar.push({ ...row, score });
     }

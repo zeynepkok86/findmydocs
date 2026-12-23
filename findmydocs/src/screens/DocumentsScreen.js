@@ -104,14 +104,14 @@ export default function DocumentsScreen({ navigation }) {
           <Text style={styles.count}>
             {isFiltered
               ? `${docs.length} belgeden ${shownDocs.length} tanesi gösteriliyor`
-              : `${docs.length} belge indekslendi`}
+              : `${docs.length} belge`}
           </Text>
         }
         ListEmptyComponent={
           <Text style={styles.empty}>
             {isFiltered
               ? 'Bu filtreye uyan belge yok.'
-              : 'Henüz belge yok. Ayarlar sekmesinden bir klasörü senkronize et.'}
+              : 'Henüz belge yok. Ayarlar sekmesinden bir klasörü senkronize et ya da + ile not yaz.'}
           </Text>
         }
         renderItem={({ item }) => (
@@ -124,6 +124,14 @@ export default function DocumentsScreen({ navigation }) {
           />
         )}
       />
+
+      <Pressable
+        onPress={() => navigation.navigate('NoteEditor')}
+        style={({ pressed }) => [styles.addButton, pressed && styles.dimmed]}
+        accessibilityLabel="Yeni not"
+      >
+        <Ionicons name="add" size={30} color="#fff" />
+      </Pressable>
     </View>
   );
 }
@@ -143,7 +151,23 @@ const styles = StyleSheet.create({
   sortButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   sortText: { color: '#1a73e8', fontWeight: '600', fontSize: 14, marginLeft: 4 },
   dimmed: { opacity: 0.6 },
-  list: { padding: 16, paddingTop: 8 },
+  list: { padding: 16, paddingTop: 8, paddingBottom: 90 },
+  addButton: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#1a73e8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
+  },
   count: { color: '#5f6368', marginBottom: 8 },
   empty: { color: '#5f6368', textAlign: 'center', marginTop: 24 },
 });
