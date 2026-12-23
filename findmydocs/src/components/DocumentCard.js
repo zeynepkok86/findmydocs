@@ -1,14 +1,16 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { formatDate } from '../documentList';
 import { displayPath, documentType, typeColor } from '../fileTypes';
 import { makeExcerpt } from '../highlight';
 import HighlightedText from './HighlightedText';
 import TagChip from './TagChip';
+import { createStyles } from '../theme';
 
 const NO_TOKENS = [];
 
 export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS, tags }) {
+  const styles = useStyles();
   const type = documentType(doc);
 
   const preview = useMemo(
@@ -62,9 +64,9 @@ export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS, tags })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 10,
     padding: 14,
     marginBottom: 10,
@@ -72,7 +74,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   type: {
-    color: '#fff',
+    color: colors.onPrimary,
     fontSize: 10,
     fontWeight: 'bold',
     paddingHorizontal: 6,
@@ -81,10 +83,10 @@ const styles = StyleSheet.create({
     marginRight: 8,
     overflow: 'hidden',
   },
-  title: { flex: 1, fontWeight: 'bold', fontSize: 15 },
-  date: { color: '#777', fontSize: 12, marginLeft: 8 },
-  path: { color: '#777', fontSize: 12, marginBottom: 6 },
-  preview: { color: '#333', lineHeight: 20 },
+  title: { flex: 1, color: colors.text, fontWeight: 'bold', fontSize: 15 },
+  date: { color: colors.textSecondary, fontSize: 12, marginLeft: 8 },
+  path: { color: colors.textSecondary, fontSize: 12, marginBottom: 6 },
+  preview: { color: colors.text, lineHeight: 20 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   badgeRow: { flexDirection: 'row', marginTop: 8 },
   badge: {
@@ -95,6 +97,6 @@ const styles = StyleSheet.create({
     marginRight: 6,
     overflow: 'hidden',
   },
-  badgeWord: { backgroundColor: '#e6f4ea', color: '#137333' },
-  badgeMeaning: { backgroundColor: '#e8f0fe', color: '#1a73e8' },
-});
+  badgeWord: { backgroundColor: colors.successSurface, color: colors.success },
+  badgeMeaning: { backgroundColor: colors.primarySurface, color: colors.primary },
+}));

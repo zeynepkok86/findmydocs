@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import DocumentCard from '../components/DocumentCard';
@@ -8,10 +8,13 @@ import { filterAndSort, SORT_OPTIONS } from '../documentList';
 import { FILE_TYPES, typeColor } from '../fileTypes';
 import { listAllDocuments } from '../search';
 import { getTagsByDocument, listTags } from '../tags';
+import { createStyles, useTheme } from '../theme';
 
 const ALL = { id: null, name: 'Tümü', color: '#5f6368' };
 
 export default function DocumentsScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { dataVersion } = useApp();
   const [docs, setDocs] = useState([]);
   const [tags, setTags] = useState([]);
@@ -90,7 +93,7 @@ export default function DocumentsScreen({ navigation }) {
             style={({ pressed }) => [styles.sortButton, pressed && styles.dimmed]}
             accessibilityLabel={`Sıralama: ${sort.label}`}
           >
-            <Ionicons name="swap-vertical" size={16} color="#1a73e8" />
+            <Ionicons name="swap-vertical" size={16} color={colors.primary} />
             <Text style={styles.sortText}>{sort.label}</Text>
           </Pressable>
         </View>
@@ -130,14 +133,14 @@ export default function DocumentsScreen({ navigation }) {
         style={({ pressed }) => [styles.addButton, pressed && styles.dimmed]}
         accessibilityLabel="Yeni not"
       >
-        <Ionicons name="add" size={30} color="#fff" />
+        <Ionicons name="add" size={30} color={colors.onPrimary} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f1f3f4' },
+const useStyles = createStyles((colors) => ({
+  container: { flex: 1, backgroundColor: colors.background },
   filterBar: { flexGrow: 0 },
   filterContent: { paddingHorizontal: 16, paddingTop: 12 },
   toolbar: {
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
   },
   types: { flexDirection: 'row' },
   sortButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  sortText: { color: '#1a73e8', fontWeight: '600', fontSize: 14, marginLeft: 4 },
+  sortText: { color: colors.primary, fontWeight: '600', fontSize: 14, marginLeft: 4 },
   dimmed: { opacity: 0.6 },
   list: { padding: 16, paddingTop: 8, paddingBottom: 90 },
   addButton: {
@@ -159,7 +162,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#1a73e8',
+    backgroundColor: colors.primaryFill,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -168,6 +171,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 5,
   },
-  count: { color: '#5f6368', marginBottom: 8 },
-  empty: { color: '#5f6368', textAlign: 'center', marginTop: 24 },
-});
+  count: { color: colors.textSecondary, marginBottom: 8 },
+  empty: { color: colors.textSecondary, textAlign: 'center', marginTop: 24 },
+}));

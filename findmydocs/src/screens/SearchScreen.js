@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -14,8 +13,11 @@ import { SEARCH_DELAY_MS } from '../config';
 import { addRecentSearch } from '../history';
 import { search } from '../search';
 import { tokenize } from '../text';
+import { createStyles, useTheme } from '../theme';
 
 export default function SearchScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { serverUrl, dataVersion } = useApp();
   const [query, setQuery] = useState('');
   const [resultQuery, setResultQuery] = useState('');
@@ -59,6 +61,7 @@ export default function SearchScreen({ navigation }) {
       <TextInput
         style={styles.searchBox}
         placeholder="Belgelerinde ne arıyorsun?"
+        placeholderTextColor={colors.muted}
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}
@@ -79,7 +82,7 @@ export default function SearchScreen({ navigation }) {
       )}
 
       {hasQuery && loading && (
-        <ActivityIndicator style={styles.loading} color="#1a73e8" />
+        <ActivityIndicator style={styles.loading} color={colors.primary} />
       )}
 
       {hasQuery && !loading && (
@@ -115,19 +118,20 @@ export default function SearchScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f1f3f4', paddingHorizontal: 16 },
+const useStyles = createStyles((colors) => ({
+  container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 16 },
   searchBox: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginTop: 12,
     fontSize: 16,
+    color: colors.text,
   },
-  note: { marginTop: 8, color: '#b06000', textAlign: 'center' },
+  note: { marginTop: 8, color: colors.warning, textAlign: 'center' },
   loading: { marginTop: 24 },
   list: { paddingTop: 12, paddingBottom: 24 },
-  count: { color: '#5f6368', marginBottom: 8 },
-  empty: { color: '#5f6368', textAlign: 'center', marginTop: 24 },
-});
+  count: { color: colors.textSecondary, marginBottom: 8 },
+  empty: { color: colors.textSecondary, textAlign: 'center', marginTop: 24 },
+}));

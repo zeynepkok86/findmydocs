@@ -4,7 +4,6 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  StyleSheet,
   Switch,
   Text,
   TextInput,
@@ -15,15 +14,18 @@ import { useAuth } from '../AuthContext';
 import { getCounts } from '../db';
 import { clearIndex, formatSyncSummary, syncFolder } from '../indexer';
 import { checkServer, cleanServerUrl } from '../server';
+import { createStyles, THEME_MODES, useTheme } from '../theme';
 
 const SERVER_LABELS = {
-  unknown: { text: 'Kontrol edilmedi', color: '#5f6368' },
-  checking: { text: 'Kontrol ediliyor...', color: '#5f6368' },
-  ok: { text: 'Bağlı', color: '#137333' },
-  down: { text: 'Ulaşılamıyor', color: '#d93025' },
+  unknown: { text: 'Kontrol edilmedi', color: 'textSecondary' },
+  checking: { text: 'Kontrol ediliyor...', color: 'textSecondary' },
+  ok: { text: 'Bağlı', color: 'success' },
+  down: { text: 'Ulaşılamıyor', color: 'danger' },
 };
 
 export default function SettingsScreen() {
+  const { colors, mode, setMode } = useTheme();
+  const styles = useStyles();
   const { serverUrl, setServerUrl, dataVersion, notifyDataChanged } = useApp();
   const {
     username,
@@ -84,6 +86,7 @@ export default function SettingsScreen() {
   };
 
   const label = SERVER_LABELS[serverState];
+  const labelColor = colors[label.color];
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -109,7 +112,7 @@ export default function SettingsScreen() {
           ]}
         >
           {syncing ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <Text style={styles.primaryButtonText}>Klasörü senkronize et</Text>
           )}
@@ -139,11 +142,12 @@ export default function SettingsScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="http://192.168.1.10:8000"
+          placeholderTextColor={colors.muted}
         />
 
         <View style={styles.serverRow}>
-          <View style={[styles.dot, { backgroundColor: label.color }]} />
-          <Text style={[styles.serverText, { color: label.color }]}>{label.text}</Text>
+          <View style={[styles.dot, { backgroundColor: labelColor }]} />
+          <Text style={[styles.serverText, { color: labelColor }]}>{label.text}</Text>
           <Pressable onPress={testServer} style={styles.secondaryButton}>
             <Text style={styles.secondaryButtonText}>Test et</Text>
           </Pressable>
@@ -153,6 +157,21 @@ export default function SettingsScreen() {
           Sunucu PDF okuma ve anlam araması için kullanılır. Ulaşılamazsa kelime
           araması çalışmaya devam eder.
         </Text>
+      </View>
+
+      <Text style={styles.sectionTitle}>Görünüm</Text>
+      <View style={[styles.section, styles.modeRow]}>
+        {THEME_MODES.map(({ key, label: modeLabel }) => (
+          <Pressable
+            key={key}
+            onPress={() => setMode(key)}
+            style={[styles.modeButton, mode === key && styles.modeButtonActive]}
+          >
+            <Text style={[styles.modeText, mode === key && styles.modeTextActive]}>
+              {modeLabel}
+            </Text>
+          </Pressable>
+        ))}
       </View>
 
       <Text style={styles.sectionTitle}>Hesap</Text>
@@ -180,54 +199,60 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f1f3f4' },
+const useStyles = createStyles((colors) => ({
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#5f6368',
+    color: colors.textSecondary,
     textTransform: 'uppercase',
     marginBottom: 6,
     marginTop: 8,
   },
-  section: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginBottom: 16 },
+  section: { backgroundColor: colors.surface, borderRadius: 10, padding: 16, marginBottom: 16 },
   statsRow: { flexDirection: 'row', marginBottom: 16 },
   stat: { flex: 1, alignItems: 'center' },
-  statNumber: { fontSize: 28, fontWeight: 'bold', color: '#1a73e8' },
-  statLabel: { color: '#5f6368' },
+  statNumber: { fontSize: 28, fontWeight: 'bold', color: colors.primary },
+  statLabel: { color: colors.textSecondary },
   primaryButton: {
-    backgroundColor: '#1a73e8',
+    backgroundColor: colors.primaryFill,
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   buttonDimmed: { opacity: 0.6 },
-  primaryButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  syncStatus: { marginTop: 12, color: '#333', lineHeight: 20 },
+  primaryButtonText: { color: colors.onPrimary, fontWeight: '600', fontSize: 16 },
+  syncStatus: { marginTop: 12, color: colors.text, lineHeight: 20 },
   clearButton: { alignItems: 'center', paddingVertical: 10, marginTop: 8 },
-  clearText: { color: '#d93025', fontWeight: '600' },
-  label: { color: '#5f6368', marginBottom: 6 },
+  clearText: { color: colors.danger, fontWeight: '600' },
+  label: { color: colors.textSecondary, marginBottom: 6 },
   input: {
     borderWidth: 1,
-    borderColor: '#dadce0',
+    borderColor: colors.border,
     borderRadius: 8,
     padding: 10,
     fontSize: 14,
+    color: colors.text,
   },
   serverRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   dot: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
   serverText: { flex: 1, fontWeight: '600' },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#1a73e8',
+    borderColor: colors.primary,
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  secondaryButtonText: { color: '#1a73e8', fontWeight: '600' },
-  help: { marginTop: 12, color: '#5f6368', fontSize: 12, lineHeight: 18 },
-  accountName: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
+  secondaryButtonText: { color: colors.primary, fontWeight: '600' },
+  help: { marginTop: 12, color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
+  modeRow: { flexDirection: 'row', padding: 6 },
+  modeButton: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 7 },
+  modeButtonActive: { backgroundColor: colors.primaryFill },
+  modeText: { color: colors.textSecondary, fontWeight: '600' },
+  modeTextActive: { color: colors.onPrimary },
+  accountName: { color: colors.text, fontSize: 18, fontWeight: '600', marginBottom: 8 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -235,15 +260,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   switchText: { flex: 1, marginRight: 12 },
-  switchLabel: { fontSize: 16 },
-  switchHint: { color: '#5f6368', fontSize: 12, marginTop: 2 },
+  switchLabel: { color: colors.text, fontSize: 16 },
+  switchHint: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
   signOutButton: {
     borderWidth: 1,
-    borderColor: '#d93025',
+    borderColor: colors.danger,
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: 'center',
     marginTop: 12,
   },
-  signOutText: { color: '#d93025', fontWeight: '600' },
-});
+  signOutText: { color: colors.danger, fontWeight: '600' },
+}));

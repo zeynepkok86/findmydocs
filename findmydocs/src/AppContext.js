@@ -1,12 +1,15 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { DEFAULT_SERVER } from './config';
 import { initDb } from './db';
+import { createStyles, useTheme } from './theme';
 
 const AppContext = createContext(null);
 
 export const AppProvider = ({ children }) => {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [ready, setReady] = useState(false);
   const [serverUrl, setServerUrlState] = useState(DEFAULT_SERVER);
   const [dataVersion, setDataVersion] = useState(0);
@@ -33,7 +36,7 @@ export const AppProvider = ({ children }) => {
   if (!ready) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#1a73e8" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -49,6 +52,6 @@ export const AppProvider = ({ children }) => {
 
 export const useApp = () => useContext(AppContext);
 
-const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-});
+const useStyles = createStyles((colors) => ({
+  loading: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+}));

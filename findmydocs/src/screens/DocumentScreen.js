@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -19,10 +18,13 @@ import { hasOriginal } from '../originals';
 import { findSimilarDocuments } from '../search';
 import { getDocumentTagIds, listTags, setDocumentTag } from '../tags';
 import { tokenize } from '../text';
+import { createStyles, useTheme } from '../theme';
 
 const VIEWABLE_TYPES = ['PDF', 'DOCX'];
 
 export default function DocumentScreen({ route, navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { id, query = '', snippet = null } = route.params;
   const { dataVersion, notifyDataChanged } = useApp();
   const [doc, setDoc] = useState(null);
@@ -102,7 +104,7 @@ export default function DocumentScreen({ route, navigation }) {
           )
         : undefined,
     });
-  }, [navigation, canEdit, canOpenOriginal, doc, id, route.params.name]);
+  }, [navigation, canEdit, canOpenOriginal, doc, id, route.params.name, styles]);
 
   const paragraphs = useMemo(() => (doc ? doc.content.split('\n') : []), [doc]);
 
@@ -126,7 +128,7 @@ export default function DocumentScreen({ route, navigation }) {
   };
 
   if (!doc) {
-    return <ActivityIndicator style={styles.loading} color="#1a73e8" />;
+    return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   }
 
   let banner = null;
@@ -204,22 +206,22 @@ export default function DocumentScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   loading: { marginTop: 40 },
-  headerButton: { color: '#1a73e8', fontSize: 16, fontWeight: '600' },
-  container: { flex: 1, backgroundColor: '#fff' },
+  headerButton: { color: colors.primary, fontSize: 16, fontWeight: '600' },
+  container: { flex: 1, backgroundColor: colors.surface },
   content: { padding: 20, paddingBottom: 60 },
   meta: { marginBottom: 12 },
-  type: { color: '#1a73e8', fontWeight: 'bold', marginBottom: 4 },
-  path: { color: '#777', fontSize: 12 },
+  type: { color: colors.primary, fontWeight: 'bold', marginBottom: 4 },
+  path: { color: colors.textSecondary, fontSize: 12 },
   tagSection: { marginBottom: 12 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  tagHint: { color: '#5f6368', fontSize: 12 },
+  tagHint: { color: colors.textSecondary, fontSize: 12 },
   similarSection: { marginBottom: 12 },
-  similarTitle: { fontSize: 14, fontWeight: '600', color: '#5f6368', marginBottom: 8 },
+  similarTitle: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 8 },
   banner: {
-    backgroundColor: '#fef7e0',
-    color: '#7a5a00',
+    backgroundColor: colors.warningSurface,
+    color: colors.warning,
     padding: 10,
     borderRadius: 8,
     marginBottom: 16,
@@ -227,10 +229,10 @@ const styles = StyleSheet.create({
   },
   target: {
     borderLeftWidth: 3,
-    borderLeftColor: '#1a73e8',
+    borderLeftColor: colors.primary,
     paddingLeft: 10,
     marginLeft: -13,
-    backgroundColor: '#f1f6fe',
+    backgroundColor: colors.targetSurface,
   },
-  body: { fontSize: 16, lineHeight: 24, color: '#202124' },
-});
+  body: { fontSize: 16, lineHeight: 24, color: colors.text },
+}));

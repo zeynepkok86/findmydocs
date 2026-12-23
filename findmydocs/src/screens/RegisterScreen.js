@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput } from 'react-native';
 import { useAuth } from '../AuthContext';
-import AuthLayout, { authStyles } from '../components/AuthLayout';
+import AuthLayout, { useAuthStyles } from '../components/AuthLayout';
+import { useTheme } from '../theme';
 
 const MIN_USERNAME = 3;
 const MIN_PASSWORD = 6;
 
 export default function RegisterScreen() {
+  const { colors } = useTheme();
+  const authStyles = useAuthStyles();
   const { signUp } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -79,7 +82,7 @@ export default function RegisterScreen() {
         ]}
       >
         {busy ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={authStyles.primaryButtonText}>Hesap oluştur</Text>
         )}

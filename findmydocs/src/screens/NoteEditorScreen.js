@@ -4,7 +4,6 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
 } from 'react-native';
@@ -13,10 +12,13 @@ import { usePreventRemove } from '@react-navigation/native';
 import { useApp } from '../AppContext';
 import { getDocument } from '../db';
 import { createNote, deleteNote, embedNotes, updateNote } from '../notes';
+import { createStyles, useTheme } from '../theme';
 
 const EMPTY_NOTE = { title: '', content: '' };
 
 export default function NoteEditorScreen({ route, navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const noteId = route.params?.id ?? null;
   const { serverUrl, notifyDataChanged } = useApp();
   const [saved, setSaved] = useState(noteId === null ? EMPTY_NOTE : null);
@@ -111,10 +113,10 @@ export default function NoteEditorScreen({ route, navigation }) {
         </Pressable>
       ),
     });
-  }, [navigation, noteId, title, content, busy, serverUrl]);
+  }, [navigation, noteId, title, content, busy, serverUrl, styles]);
 
   if (saved === null) {
-    return <ActivityIndicator style={styles.loading} color="#1a73e8" />;
+    return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   }
 
   return (
@@ -130,7 +132,7 @@ export default function NoteEditorScreen({ route, navigation }) {
         value={title}
         onChangeText={setTitle}
         placeholder="Başlık"
-        placeholderTextColor="#9aa0a6"
+        placeholderTextColor={colors.muted}
         maxLength={80}
         autoFocus={noteId === null}
       />
@@ -139,7 +141,7 @@ export default function NoteEditorScreen({ route, navigation }) {
         value={content}
         onChangeText={setContent}
         placeholder="Notunu buraya yaz..."
-        placeholderTextColor="#9aa0a6"
+        placeholderTextColor={colors.muted}
         multiline
         scrollEnabled={false}
         textAlignVertical="top"
@@ -150,7 +152,7 @@ export default function NoteEditorScreen({ route, navigation }) {
           onPress={handleDelete}
           style={({ pressed }) => [styles.deleteButton, pressed && styles.dimmed]}
         >
-          <Ionicons name="trash-outline" size={18} color="#d93025" />
+          <Ionicons name="trash-outline" size={18} color={colors.danger} />
           <Text style={styles.deleteText}>Notu sil</Text>
         </Pressable>
       )}
@@ -158,24 +160,24 @@ export default function NoteEditorScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   loading: { marginTop: 40 },
-  container: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: colors.surface },
   content: { padding: 20, paddingBottom: 60 },
-  cancel: { color: '#5f6368', fontSize: 16 },
-  save: { color: '#1a73e8', fontSize: 16, fontWeight: '600' },
+  cancel: { color: colors.textSecondary, fontSize: 16 },
+  save: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   dimmed: { opacity: 0.5 },
-  title: { fontSize: 22, fontWeight: '700', color: '#202124', marginBottom: 12 },
-  body: { fontSize: 16, lineHeight: 24, color: '#202124', minHeight: 260 },
+  title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 12 },
+  body: { fontSize: 16, lineHeight: 24, color: colors.text, minHeight: 260 },
   deleteButton: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#d93025',
+    borderColor: colors.danger,
     borderRadius: 8,
     paddingVertical: 12,
     marginTop: 32,
   },
-  deleteText: { color: '#d93025', fontWeight: '600', marginLeft: 8 },
-});
+  deleteText: { color: colors.danger, fontWeight: '600', marginLeft: 8 },
+}));

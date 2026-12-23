@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../AuthContext';
-import AuthLayout, { authStyles } from '../components/AuthLayout';
+import AuthLayout, { useAuthStyles } from '../components/AuthLayout';
+import { useTheme } from '../theme';
 
 export default function LoginScreen() {
+  const { colors } = useTheme();
+  const authStyles = useAuthStyles();
   const {
     username: savedUsername,
     signIn,
@@ -81,7 +84,7 @@ export default function LoginScreen() {
         ]}
       >
         {busy ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={authStyles.primaryButtonText}>Giriş yap</Text>
         )}
@@ -92,7 +95,7 @@ export default function LoginScreen() {
           onPress={handleBiometric}
           style={({ pressed }) => [authStyles.secondaryButton, pressed && authStyles.dimmed]}
         >
-          <Ionicons name="lock-closed-outline" size={20} color="#1a73e8" />
+          <Ionicons name="lock-closed-outline" size={20} color={colors.primary} />
           <Text style={authStyles.secondaryButtonText}>Cihaz kilidiyle giriş</Text>
         </Pressable>
       )}

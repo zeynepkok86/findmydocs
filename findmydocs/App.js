@@ -1,7 +1,11 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AppProvider } from './src/AppContext';
@@ -16,6 +20,7 @@ import SearchScreen from './src/screens/SearchScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import TagDocumentsScreen from './src/screens/TagDocumentsScreen';
 import TagsScreen from './src/screens/TagsScreen';
+import { createStyles, ThemeProvider, useTheme } from './src/theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -28,13 +33,15 @@ const TAB_ICONS = {
 };
 
 function Tabs() {
+  const { colors } = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color, size }) => (
           <Ionicons name={TAB_ICONS[route.name]} size={size} color={color} />
         ),
-        tabBarActiveTintColor: '#1a73e8',
+        tabBarActiveTintColor: colors.primary,
       })}
     >
       <Tab.Screen
@@ -62,12 +69,14 @@ function Tabs() {
 }
 
 function RootNavigator() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { status } = useAuth();
 
   if (status === 'loading') {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#1a73e8" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -110,19 +119,43 @@ function RootNavigator() {
   );
 }
 
-export default function App() {
+function ThemedNavigation() {
+  const { colors, scheme } = useTheme();
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
+
   return (
-    <AuthProvider>
-      <AppProvider>
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
-        <StatusBar style="auto" />
-      </AppProvider>
-    </AuthProvider>
+    <>
+      <NavigationContainer theme={navigationTheme}>
+        <RootNavigator />
+      </NavigationContainer>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+    </>
   );
 }
 
-const styles = StyleSheet.create({
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <AppProvider>
+          <ThemedNavigation />
+        </AppProvider>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
+const useStyles = createStyles(() => ({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-});
+}));

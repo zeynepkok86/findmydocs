@@ -4,7 +4,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -12,8 +11,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import { createTag, deleteTag, listTags, TAG_COLORS, updateTag } from '../tags';
+import { createStyles, useTheme } from '../theme';
 
 function ColorPicker({ value, onChange }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.colorRow}>
       {TAG_COLORS.map((color) => (
@@ -26,7 +28,7 @@ function ColorPicker({ value, onChange }) {
             value === color && styles.colorDotSelected,
           ]}
         >
-          {value === color && <Ionicons name="checkmark" size={16} color="#fff" />}
+          {value === color && <Ionicons name="checkmark" size={16} color={colors.onPrimary} />}
         </Pressable>
       ))}
     </View>
@@ -34,6 +36,8 @@ function ColorPicker({ value, onChange }) {
 }
 
 export default function TagsScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { dataVersion, notifyDataChanged } = useApp();
   const [tags, setTags] = useState([]);
   const [name, setName] = useState('');
@@ -115,6 +119,7 @@ export default function TagsScreen({ navigation }) {
               value={name}
               onChangeText={setName}
               placeholder="Örneğin: Vize, Final, Önemli"
+              placeholderTextColor={colors.muted}
               onSubmitEditing={handleCreate}
               returnKeyType="done"
             />
@@ -154,9 +159,9 @@ export default function TagsScreen({ navigation }) {
               style={styles.editButton}
               accessibilityLabel={`${item.name} etiketini düzenle`}
             >
-              <Ionicons name="pencil-outline" size={18} color="#1a73e8" />
+              <Ionicons name="pencil-outline" size={18} color={colors.primary} />
             </Pressable>
-            <Ionicons name="chevron-forward" size={18} color="#9aa0a6" />
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         )}
       />
@@ -198,7 +203,7 @@ export default function TagsScreen({ navigation }) {
               onPress={handleDelete}
               style={({ pressed }) => [styles.deleteButton, pressed && styles.dimmed]}
             >
-              <Ionicons name="trash-outline" size={18} color="#d93025" />
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
               <Text style={styles.deleteText}>Etiketi sil</Text>
             </Pressable>
           </View>
@@ -208,18 +213,19 @@ export default function TagsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f1f3f4' },
+const useStyles = createStyles((colors) => ({
+  container: { flex: 1, backgroundColor: colors.background },
   list: { padding: 16 },
-  card: { backgroundColor: '#fff', borderRadius: 10, padding: 16, marginBottom: 16 },
-  cardTitle: { fontSize: 16, fontWeight: '600', marginBottom: 10 },
+  card: { backgroundColor: colors.surface, borderRadius: 10, padding: 16, marginBottom: 16 },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '600', marginBottom: 10 },
   input: {
     borderWidth: 1,
-    borderColor: '#dadce0',
+    borderColor: colors.border,
     borderRadius: 8,
     padding: 10,
     fontSize: 15,
-    backgroundColor: '#fff',
+    color: colors.text,
+    backgroundColor: colors.surface,
   },
   colorRow: { flexDirection: 'row', marginTop: 12 },
   colorDot: {
@@ -230,50 +236,50 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  colorDotSelected: { borderWidth: 3, borderColor: '#dadce0' },
-  error: { color: '#d93025', marginTop: 10 },
+  colorDotSelected: { borderWidth: 3, borderColor: colors.border },
+  error: { color: colors.danger, marginTop: 10 },
   primaryButton: {
-    backgroundColor: '#1a73e8',
+    backgroundColor: colors.primaryFill,
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: 'center',
     marginTop: 14,
   },
-  primaryButtonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  primaryButtonText: { color: colors.onPrimary, fontWeight: '600', fontSize: 15 },
   dimmed: { opacity: 0.6 },
-  empty: { color: '#5f6368', textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  empty: { color: colors.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 20 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 10,
     padding: 14,
     marginBottom: 8,
   },
   rowDot: { width: 14, height: 14, borderRadius: 7, marginRight: 12 },
-  rowName: { flex: 1, fontSize: 16, fontWeight: '500' },
-  rowCount: { color: '#5f6368', marginRight: 6 },
+  rowName: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '500' },
+  rowCount: { color: colors.textSecondary, marginRight: 6 },
   editButton: { paddingHorizontal: 8, marginRight: 4 },
-  modal: { flex: 1, backgroundColor: '#fff', padding: 20 },
+  modal: { flex: 1, backgroundColor: colors.surface, padding: 20 },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 24,
   },
-  modalCancel: { color: '#5f6368', fontSize: 16 },
-  modalTitle: { fontSize: 17, fontWeight: '600' },
-  modalSave: { color: '#1a73e8', fontSize: 16, fontWeight: '600' },
-  label: { color: '#5f6368', marginBottom: 6, marginTop: 12 },
+  modalCancel: { color: colors.textSecondary, fontSize: 16 },
+  modalTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  modalSave: { color: colors.primary, fontSize: 16, fontWeight: '600' },
+  label: { color: colors.textSecondary, marginBottom: 6, marginTop: 12 },
   deleteButton: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#d93025',
+    borderColor: colors.danger,
     borderRadius: 8,
     paddingVertical: 12,
     marginTop: 32,
   },
-  deleteText: { color: '#d93025', fontWeight: '600', marginLeft: 8 },
-});
+  deleteText: { color: colors.danger, fontWeight: '600', marginLeft: 8 },
+}));

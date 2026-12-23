@@ -3,12 +3,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { createStyles, useTheme } from '../theme';
 
 export default function AuthLayout({ subtitle, children }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -19,7 +21,7 @@ export default function AuthLayout({ subtitle, children }) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.logo}>
-          <Ionicons name="document-text" size={44} color="#fff" />
+          <Ionicons name="document-text" size={44} color={colors.onPrimary} />
         </View>
         <Text style={styles.title}>FindMyDocs</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
@@ -29,59 +31,60 @@ export default function AuthLayout({ subtitle, children }) {
   );
 }
 
-export const authStyles = StyleSheet.create({
-  label: { color: '#5f6368', marginBottom: 6, marginTop: 12 },
+export const useAuthStyles = createStyles((colors) => ({
+  label: { color: colors.textSecondary, marginBottom: 6, marginTop: 12 },
   input: {
     borderWidth: 1,
-    borderColor: '#dadce0',
+    borderColor: colors.border,
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
+    color: colors.text,
   },
-  error: { color: '#d93025', marginTop: 12 },
+  error: { color: colors.danger, marginTop: 12 },
   primaryButton: {
-    backgroundColor: '#1a73e8',
+    backgroundColor: colors.primaryFill,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 20,
   },
-  primaryButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  primaryButtonText: { color: colors.onPrimary, fontWeight: '600', fontSize: 16 },
   secondaryButton: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1a73e8',
+    borderColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 12,
     marginTop: 12,
   },
-  secondaryButtonText: { color: '#1a73e8', fontWeight: '600', marginLeft: 8 },
+  secondaryButtonText: { color: colors.primary, fontWeight: '600', marginLeft: 8 },
   dimmed: { opacity: 0.6 },
-  hint: { color: '#5f6368', fontSize: 12, marginTop: 16, lineHeight: 18 },
-});
+  hint: { color: colors.textSecondary, fontSize: 12, marginTop: 16, lineHeight: 18 },
+}));
 
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#f1f3f4' },
+const useStyles = createStyles((colors) => ({
+  flex: { flex: 1, backgroundColor: colors.background },
   content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   logo: {
     alignSelf: 'center',
     width: 80,
     height: 80,
     borderRadius: 20,
-    backgroundColor: '#1a73e8',
+    backgroundColor: colors.primaryFill,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
   },
-  title: { fontSize: 28, fontWeight: 'bold', textAlign: 'center' },
+  title: { color: colors.text, fontSize: 28, fontWeight: 'bold', textAlign: 'center' },
   subtitle: {
-    color: '#5f6368',
+    color: colors.textSecondary,
     textAlign: 'center',
     marginTop: 6,
     marginBottom: 24,
     lineHeight: 20,
   },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 20 },
-});
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: 20 },
+}));

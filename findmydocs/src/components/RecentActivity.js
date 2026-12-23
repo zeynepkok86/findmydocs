@@ -1,12 +1,15 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useApp } from '../AppContext';
 import { clearRecentSearches, listRecentDocuments, listRecentSearches } from '../history';
 import DocumentRow from './DocumentRow';
+import { createStyles, useTheme } from '../theme';
 
 export default function RecentActivity({ onSelectSearch, onOpenDocument }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { dataVersion } = useApp();
   const [searches, setSearches] = useState([]);
   const [docs, setDocs] = useState([]);
@@ -55,7 +58,7 @@ export default function RecentActivity({ onSelectSearch, onOpenDocument }) {
                 onPress={() => onSelectSearch(query)}
                 style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
               >
-                <Ionicons name="time-outline" size={15} color="#5f6368" />
+                <Ionicons name="time-outline" size={15} color={colors.textSecondary} />
                 <Text style={styles.chipText} numberOfLines={1}>
                   {query}
                 </Text>
@@ -77,11 +80,11 @@ export default function RecentActivity({ onSelectSearch, onOpenDocument }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   content: { paddingBottom: 24 },
   hint: { marginTop: 40, alignItems: 'center', paddingHorizontal: 16 },
-  hintTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  hintText: { color: '#5f6368', textAlign: 'center', lineHeight: 20 },
+  hintTitle: { color: colors.text, fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
+  hintText: { color: colors.textSecondary, textAlign: 'center', lineHeight: 20 },
   section: { marginTop: 22 },
   titleRow: {
     flexDirection: 'row',
@@ -89,14 +92,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  title: { fontSize: 15, fontWeight: '600', color: '#202124' },
+  title: { fontSize: 15, fontWeight: '600', color: colors.text },
   docsTitle: { marginBottom: 10 },
-  clear: { color: '#1a73e8', fontSize: 14 },
+  clear: { color: colors.primary, fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -104,6 +107,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     maxWidth: '100%',
   },
-  chipText: { marginLeft: 6, fontSize: 14, color: '#202124', flexShrink: 1 },
+  chipText: { marginLeft: 6, fontSize: 14, color: colors.text, flexShrink: 1 },
   pressed: { opacity: 0.6 },
-});
+}));

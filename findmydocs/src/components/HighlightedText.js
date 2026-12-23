@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { findMatches, splitByMatches } from '../highlight';
+import { createStyles } from '../theme';
 
 export default function HighlightedText({ text, tokens, style, numberOfLines, selectable }) {
+  const styles = useStyles();
   const parts = useMemo(
     () => splitByMatches(text, findMatches(text, tokens)),
     [text, tokens]
@@ -23,6 +25,6 @@ export default function HighlightedText({ text, tokens, style, numberOfLines, se
   );
 }
 
-const styles = StyleSheet.create({
-  mark: { backgroundColor: '#fde293', color: '#202124' },
-});
+const useStyles = createStyles((colors) => ({
+  mark: { backgroundColor: colors.mark, color: colors.markText },
+}));
