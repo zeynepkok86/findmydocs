@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatDate } from '../documentList';
+import { fileType, typeColor } from '../fileTypes';
 import { makeExcerpt } from '../highlight';
 import HighlightedText from './HighlightedText';
 import TagChip from './TagChip';
 
-export const fileType = (name) => name.split('.').pop().toUpperCase();
-
-const TYPE_COLORS = { PDF: '#d93025', DOCX: '#1a73e8', TXT: '#5f6368' };
 const NO_TOKENS = [];
 
 export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS, tags }) {
@@ -23,12 +22,13 @@ export default function DocumentCard({ doc, onPress, tokens = NO_TOKENS, tags })
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.titleRow}>
-        <Text style={[styles.type, { backgroundColor: TYPE_COLORS[type] ?? '#5f6368' }]}>
+        <Text style={[styles.type, { backgroundColor: typeColor(type) }]}>
           {type}
         </Text>
         <Text style={styles.title} numberOfLines={1}>
           {doc.name}
         </Text>
+        {doc.mtime ? <Text style={styles.date}>{formatDate(doc.mtime)}</Text> : null}
       </View>
       <Text style={styles.path} numberOfLines={1}>
         {doc.path}
@@ -82,6 +82,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   title: { flex: 1, fontWeight: 'bold', fontSize: 15 },
+  date: { color: '#777', fontSize: 12, marginLeft: 8 },
   path: { color: '#777', fontSize: 12, marginBottom: 6 },
   preview: { color: '#333', lineHeight: 20 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },

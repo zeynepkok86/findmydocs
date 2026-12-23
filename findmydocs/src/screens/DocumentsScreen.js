@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import DocumentCard from '../components/DocumentCard';
 import TagChip from '../components/TagChip';
+import { filterAndSort, SORT_OPTIONS } from '../documentList';
+import { FILE_TYPES, typeColor } from '../fileTypes';
 import { listAllDocuments } from '../search';
 import { getTagsByDocument, listTags } from '../tags';
 
@@ -14,6 +17,10 @@ export default function DocumentsScreen({ navigation }) {
   const [tags, setTags] = useState([]);
   const [tagsByDoc, setTagsByDoc] = useState(new Map());
   const [selectedTagId, setSelectedTagId] = useState(null);
+  const [selectedType, setSelectedType] = useState(null);
+  const [sortIndex, setSortIndex] = useState(0);
+
+  const sort = SORT_OPTIONS[sortIndex];
 
   useEffect(() => {
     const load = async () => {
@@ -32,10 +39,18 @@ export default function DocumentsScreen({ navigation }) {
     load();
   }, [dataVersion]);
 
-  const shownDocs =
-    selectedTagId === null
-      ? docs
-      : docs.filter((d) => (tagsByDoc.get(d.id) ?? []).some((t) => t.id === selectedTagId));
+  const shownDocs = useMemo(
+    () =>
+      filterAndSort(docs, {
+        tagId: selectedTagId,
+        type: selectedType,
+        sort: sort.key,
+        tagsByDoc,
+      }),
+    [docs, tagsByDoc, selectedTagId, selectedType, sort]
+  );
+
+  const isFiltered = selectedTagId !== null || selectedType !== null;
 
   return (
     <View style={styles.container}>
@@ -57,22 +72,46 @@ export default function DocumentsScreen({ navigation }) {
         </ScrollView>
       )}
 
+      {docs.length > 0 && (
+        <View style={styles.toolbar}>
+          <View style={styles.types}>
+            {FILE_TYPES.map((type) => (
+              <TagChip
+                key={type}
+                tag={{ name: type, color: typeColor(type) }}
+                selected={selectedType === type}
+                onPress={() => setSelectedType(selectedType === type ? null : type)}
+              />
+            ))}
+          </View>
+          <Pressable
+            onPress={() => setSortIndex((sortIndex + 1) % SORT_OPTIONS.length)}
+            hitSlop={8}
+            style={({ pressed }) => [styles.sortButton, pressed && styles.dimmed]}
+            accessibilityLabel={`Sıralama: ${sort.label}`}
+          >
+            <Ionicons name="swap-vertical" size={16} color="#1a73e8" />
+            <Text style={styles.sortText}>{sort.label}</Text>
+          </Pressable>
+        </View>
+      )}
+
       <FlatList
         data={shownDocs}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <Text style={styles.count}>
-            {selectedTagId === null
-              ? `${docs.length} belge indekslendi`
-              : `${shownDocs.length} belge bu etikette`}
+            {isFiltered
+              ? `${docs.length} belgeden ${shownDocs.length} tanesi gösteriliyor`
+              : `${docs.length} belge indekslendi`}
           </Text>
         }
         ListEmptyComponent={
           <Text style={styles.empty}>
-            {selectedTagId === null
-              ? 'Henüz belge yok. Ayarlar sekmesinden bir klasörü senkronize et.'
-              : 'Bu etikette belge yok. Belge ekranından etiket ekleyebilirsin.'}
+            {isFiltered
+              ? 'Bu filtreye uyan belge yok.'
+              : 'Henüz belge yok. Ayarlar sekmesinden bir klasörü senkronize et.'}
           </Text>
         }
         renderItem={({ item }) => (
@@ -93,7 +132,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f1f3f4' },
   filterBar: { flexGrow: 0 },
   filterContent: { paddingHorizontal: 16, paddingTop: 12 },
-  list: { padding: 16 },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  types: { flexDirection: 'row' },
+  sortButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  sortText: { color: '#1a73e8', fontWeight: '600', fontSize: 14, marginLeft: 4 },
+  dimmed: { opacity: 0.6 },
+  list: { padding: 16, paddingTop: 8 },
   count: { color: '#5f6368', marginBottom: 8 },
   empty: { color: '#5f6368', textAlign: 'center', marginTop: 24 },
 });

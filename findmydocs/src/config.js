@@ -10,3 +10,9 @@ export const TOP_K = 10;
 export const SEARCH_DELAY_MS = 400;
 export const SEMANTIC_THRESHOLD = 0.35;
 export const RRF_K = 60;
+
+export const SIMILAR_THRESHOLD = 0.4;
+export const MAX_SIMILAR = 3;
+
+export const MAX_RECENT_SEARCHES = 6;
+export const MAX_RECENT_DOCUMENTS = 5;

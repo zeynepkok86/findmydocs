@@ -1,4 +1,10 @@
-import { RRF_K, SEMANTIC_THRESHOLD, TOP_K } from './config';
+import {
+  MAX_SIMILAR,
+  RRF_K,
+  SEMANTIC_THRESHOLD,
+  SIMILAR_THRESHOLD,
+  TOP_K,
+} from './config';
 import { getDb } from './db';
 import { cleanServerUrl, embedQuery } from './server';
 import { tokenize } from './text';
@@ -118,9 +124,55 @@ const fuseRRF = (bm25Rows, semanticRows) => {
   return [...merged.values()].sort((a, b) => b.rrf - a.rrf);
 };
 
+// Average of a document's chunk vectors, scaled back to unit length.
+const averageVector = (vectors) => {
+  const sum = new Array(vectors[0].length).fill(0);
+  for (const vec of vectors) {
+    for (let i = 0; i < sum.length; i++) {
+      sum[i] += vec[i];
+    }
+  }
+  const length = Math.sqrt(dot(sum, sum)) || 1;
+  return sum.map((v) => v / length);
+};
+
+export const findSimilarDocuments = async (docId) => {
+  const chunks = await loadChunkCache();
+  const vectorsByDoc = new Map();
+  for (const c of chunks) {
+    const list = vectorsByDoc.get(c.docId) ?? [];
+    list.push(c.vec);
+    vectorsByDoc.set(c.docId, list);
+  }
+  if (!vectorsByDoc.has(docId)) {
+    return [];
+  }
+
+  const target = averageVector(vectorsByDoc.get(docId));
+  vectorsByDoc.delete(docId);
+
+  const ranked = [...vectorsByDoc]
+    .map(([id, vectors]) => ({ id, score: dot(target, averageVector(vectors)) }))
+    .filter((r) => r.score >= SIMILAR_THRESHOLD)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_SIMILAR);
+
+  const db = await getDb();
+  const similar = [];
+  for (const { id, score } of ranked) {
+    const row = await db.getFirstAsync('SELECT id, name FROM documents WHERE id = ?', id);
+    if (row) {
+      similar.push({ ...row, score });
+    }
+  }
+  return similar;
+};
+
 export const listAllDocuments = async () => {
   const db = await getDb();
-  return db.getAllAsync('SELECT id, path, name, content FROM documents ORDER BY id DESC');
+  return db.getAllAsync(
+    'SELECT id, path, name, content, mtime FROM documents ORDER BY id DESC'
+  );
 };
 
 export const search = async (query, serverUrl) => {

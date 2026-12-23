@@ -42,6 +42,14 @@ export const initDb = async () => {
       tag_id INTEGER NOT NULL,
       PRIMARY KEY (doc_id, tag_id)
     );
+    CREATE TABLE IF NOT EXISTS recent_searches (
+      query TEXT PRIMARY KEY COLLATE NOCASE,
+      searched_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS recent_documents (
+      doc_id INTEGER PRIMARY KEY,
+      opened_at INTEGER NOT NULL
+    );
     CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(name, content);
     DELETE FROM docs_fts;
   `);

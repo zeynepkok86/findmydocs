@@ -49,6 +49,7 @@ const deleteDocument = async (db, row) => {
   await db.runAsync('DELETE FROM docs_fts WHERE rowid = ?', row.id);
   await db.runAsync('DELETE FROM chunks WHERE doc_id = ?', row.id);
   await db.runAsync('DELETE FROM document_tags WHERE doc_id = ?', row.id);
+  await db.runAsync('DELETE FROM recent_documents WHERE doc_id = ?', row.id);
 };
 
 const embedMissing = async (db, serverUrl, serverOk, onProgress) => {
@@ -198,6 +199,7 @@ export const clearIndex = async () => {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM document_tags');
+    await db.runAsync('DELETE FROM recent_documents');
     await db.runAsync('DELETE FROM chunks');
     await db.runAsync('DELETE FROM docs_fts');
     await db.runAsync('DELETE FROM documents');

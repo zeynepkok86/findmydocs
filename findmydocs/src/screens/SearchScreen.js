@@ -9,7 +9,9 @@ import {
 } from 'react-native';
 import { useApp } from '../AppContext';
 import DocumentCard from '../components/DocumentCard';
+import RecentActivity from '../components/RecentActivity';
 import { SEARCH_DELAY_MS } from '../config';
+import { addRecentSearch } from '../history';
 import { search } from '../search';
 import { tokenize } from '../text';
 
@@ -62,18 +64,18 @@ export default function SearchScreen({ navigation }) {
         autoCorrect={false}
         clearButtonMode="while-editing"
         returnKeyType="search"
+        onSubmitEditing={() => addRecentSearch(query)}
       />
 
       {note !== '' && <Text style={styles.note}>{note}</Text>}
 
       {!hasQuery && (
-        <View style={styles.hint}>
-          <Text style={styles.hintTitle}>Belgeyi içeriğinden bul</Text>
-          <Text style={styles.hintText}>
-            Aradığın konuyu yaz. Belgede geçen kelimeyi tam hatırlamasan da olur,
-            FindMyDocs anlamca yakın belgeleri de bulur.
-          </Text>
-        </View>
+        <RecentActivity
+          onSelectSearch={setQuery}
+          onOpenDocument={(doc) =>
+            navigation.navigate('Document', { id: doc.id, name: doc.name })
+          }
+        />
       )}
 
       {hasQuery && loading && (
@@ -96,14 +98,15 @@ export default function SearchScreen({ navigation }) {
             <DocumentCard
               doc={item}
               tokens={tokens}
-              onPress={() =>
+              onPress={() => {
+                addRecentSearch(resultQuery);
                 navigation.navigate('Document', {
                   id: item.id,
                   name: item.name,
                   query: resultQuery,
                   snippet: item.snippet ?? null,
-                })
-              }
+                });
+              }}
             />
           )}
         />
@@ -123,9 +126,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   note: { marginTop: 8, color: '#b06000', textAlign: 'center' },
-  hint: { marginTop: 40, alignItems: 'center', paddingHorizontal: 16 },
-  hintTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
-  hintText: { color: '#5f6368', textAlign: 'center', lineHeight: 20 },
   loading: { marginTop: 24 },
   list: { paddingTop: 12, paddingBottom: 24 },
   count: { color: '#5f6368', marginBottom: 8 },

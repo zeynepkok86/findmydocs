@@ -8,12 +8,15 @@ import {
   View,
 } from 'react-native';
 import { useApp } from '../AppContext';
-import { fileType } from '../components/DocumentCard';
+import DocumentRow from '../components/DocumentRow';
 import HighlightedText from '../components/HighlightedText';
 import TagChip from '../components/TagChip';
 import { getDocument } from '../db';
+import { fileType } from '../fileTypes';
 import { findMatches, findTargetParagraph } from '../highlight';
+import { addRecentDocument } from '../history';
 import { hasOriginal } from '../originals';
+import { findSimilarDocuments } from '../search';
 import { getDocumentTagIds, listTags, setDocumentTag } from '../tags';
 import { tokenize } from '../text';
 
@@ -23,6 +26,7 @@ export default function DocumentScreen({ route, navigation }) {
   const { id, query = '', snippet = null } = route.params;
   const { dataVersion, notifyDataChanged } = useApp();
   const [doc, setDoc] = useState(null);
+  const [similar, setSimilar] = useState([]);
   const [allTags, setAllTags] = useState([]);
   const [docTagIds, setDocTagIds] = useState(new Set());
   const scrollRef = useRef(null);
@@ -31,7 +35,16 @@ export default function DocumentScreen({ route, navigation }) {
   const tokens = useMemo(() => tokenize(query), [query]);
 
   useEffect(() => {
-    getDocument(id).then(setDoc);
+    const load = async () => {
+      const [document, similarDocs] = await Promise.all([
+        getDocument(id),
+        findSimilarDocuments(id).catch(() => []),
+      ]);
+      setSimilar(similarDocs);
+      setDoc(document);
+      await addRecentDocument(id);
+    };
+    load();
   }, [id]);
 
   useEffect(() => {
@@ -138,6 +151,22 @@ export default function DocumentScreen({ route, navigation }) {
         )}
       </View>
 
+      {similar.length > 0 && (
+        <View style={styles.similarSection}>
+          <Text style={styles.similarTitle}>Benzer belgeler</Text>
+          {similar.map((item) => (
+            <DocumentRow
+              key={item.id}
+              name={item.name}
+              detail={`Benzerlik ${item.score.toFixed(2)}`}
+              onPress={() =>
+                navigation.push('Document', { id: item.id, name: item.name })
+              }
+            />
+          ))}
+        </View>
+      )}
+
       {banner && <Text style={styles.banner}>{banner}</Text>}
 
       {paragraphs.map((paragraph, i) => (
@@ -169,6 +198,8 @@ const styles = StyleSheet.create({
   tagSection: { marginBottom: 12 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap' },
   tagHint: { color: '#5f6368', fontSize: 12 },
+  similarSection: { marginBottom: 12 },
+  similarTitle: { fontSize: 14, fontWeight: '600', color: '#5f6368', marginBottom: 8 },
   banner: {
     backgroundColor: '#fef7e0',
     color: '#7a5a00',
