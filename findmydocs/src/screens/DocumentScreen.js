@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import CopyActions from '../components/CopyActions';
 import DocumentRow from '../components/DocumentRow';
@@ -16,6 +18,7 @@ import { getDocument } from '../db';
 import { displayPath, documentType, isNote } from '../fileTypes';
 import { findMatches, findTargetParagraph } from '../highlight';
 import { addRecentDocument } from '../history';
+import { deleteNote } from '../notes';
 import { hasOriginal } from '../originals';
 import { findSimilarDocuments } from '../search';
 import { getDocumentTagIds, listTags, setDocumentTag } from '../tags';
@@ -84,16 +87,40 @@ export default function DocumentScreen({ route, navigation }) {
     hasOriginal(doc.local_uri);
 
   useLayoutEffect(() => {
+    const confirmDelete = () => {
+      Alert.alert('Notu sil', `"${doc.name}" kalıcı olarak silinecek. Devam edilsin mi?`, [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Sil',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteNote(id);
+              navigation.goBack();
+              notifyDataChanged();
+            } catch {
+              Alert.alert('Not silinemedi', 'Lütfen tekrar dene.');
+            }
+          },
+        },
+      ]);
+    };
+
     navigation.setOptions({
       title: doc?.name ?? route.params.name,
       headerRight: canEdit
         ? () => (
-            <Pressable
-              hitSlop={10}
-              onPress={() => navigation.navigate('NoteEditor', { id })}
-            >
-              <Text style={styles.headerButton}>Düzenle</Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                hitSlop={8}
+                onPress={() => navigation.navigate('NoteEditor', { id })}
+              >
+                <Text style={styles.headerButton}>Düzenle</Text>
+              </Pressable>
+              <Pressable hitSlop={8} onPress={confirmDelete} accessibilityLabel="Notu sil">
+                <Ionicons name="trash-outline" size={21} color={colors.danger} />
+              </Pressable>
+            </View>
           )
         : canOpenOriginal
         ? () => (
@@ -108,7 +135,7 @@ export default function DocumentScreen({ route, navigation }) {
           )
         : undefined,
     });
-  }, [navigation, canEdit, canOpenOriginal, doc, id, route.params.name, styles]);
+  }, [navigation, canEdit, canOpenOriginal, doc, id, route.params.name, styles, colors, notifyDataChanged]);
 
   const paragraphs = useMemo(() => (doc ? doc.content.split('\n') : []), [doc]);
 
@@ -247,6 +274,7 @@ export default function DocumentScreen({ route, navigation }) {
 
 const useStyles = createStyles((colors) => ({
   loading: { marginTop: 40 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 6 },
   headerButton: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   container: { flex: 1, backgroundColor: colors.surface },
   content: { padding: 20, paddingBottom: 60 },

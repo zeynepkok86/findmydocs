@@ -13,7 +13,7 @@ import { usePreventRemove } from '@react-navigation/native';
 import { useApp } from '../AppContext';
 import { getDocument } from '../db';
 import { choosePhoto, recognizeText, takePhoto } from '../scan';
-import { createNote, deleteNote, embedNotes, updateNote } from '../notes';
+import { createNote, embedNotes, updateNote } from '../notes';
 import { createStyles, useTheme } from '../theme';
 
 const EMPTY_NOTE = { title: '', content: '' };
@@ -28,7 +28,7 @@ export default function NoteEditorScreen({ route, navigation }) {
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const [finished, setFinished] = useState(null);
+  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
     if (noteId === null) {
@@ -44,7 +44,7 @@ export default function NoteEditorScreen({ route, navigation }) {
   const isDirty =
     saved !== null && (title !== saved.title || content !== saved.content);
 
-  usePreventRemove(isDirty && finished === null, ({ data }) => {
+  usePreventRemove(isDirty && !finished, ({ data }) => {
     Alert.alert('Not kaydedilmedi', 'Yaptığın değişiklikler silinsin mi?', [
       { text: 'Yazmaya devam et', style: 'cancel' },
       {
@@ -57,10 +57,8 @@ export default function NoteEditorScreen({ route, navigation }) {
 
   // Leave only after the unsaved-changes guard above has been released.
   useEffect(() => {
-    if (finished === 'saved') {
+    if (finished) {
       navigation.goBack();
-    } else if (finished === 'deleted') {
-      navigation.popToTop();
     }
   }, [finished, navigation]);
 
@@ -106,27 +104,12 @@ export default function NoteEditorScreen({ route, navigation }) {
         await updateNote(noteId, title, content);
       }
       notifyDataChanged();
-      setFinished('saved');
+      setFinished(true);
       embedNotes(serverUrl).then(notifyDataChanged);
     } catch {
       setBusy(false);
       Alert.alert('Not kaydedilemedi', 'Lütfen tekrar dene.');
     }
-  };
-
-  const handleDelete = () => {
-    Alert.alert('Notu sil', 'Bu not kalıcı olarak silinecek. Devam edilsin mi?', [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: 'Sil',
-        style: 'destructive',
-        onPress: async () => {
-          await deleteNote(noteId);
-          notifyDataChanged();
-          setFinished('deleted');
-        },
-      },
-    ]);
   };
 
   useLayoutEffect(() => {
@@ -201,16 +184,6 @@ export default function NoteEditorScreen({ route, navigation }) {
         scrollEnabled={false}
         textAlignVertical="top"
       />
-
-      {noteId !== null && (
-        <Pressable
-          onPress={handleDelete}
-          style={({ pressed }) => [styles.deleteButton, pressed && styles.dimmed]}
-        >
-          <Ionicons name="trash-outline" size={18} color={colors.danger} />
-          <Text style={styles.deleteText}>Notu sil</Text>
-        </Pressable>
-      )}
     </ScrollView>
   );
 }
@@ -237,15 +210,4 @@ const useStyles = createStyles((colors) => ({
   scanning: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, marginBottom: 16 },
   scanningText: { flex: 1, color: colors.textSecondary, marginLeft: 10 },
   body: { fontSize: 16, lineHeight: 24, color: colors.text, minHeight: 260 },
-  deleteButton: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.danger,
-    borderRadius: 8,
-    paddingVertical: 12,
-    marginTop: 32,
-  },
-  deleteText: { color: colors.danger, fontWeight: '600', marginLeft: 8 },
 }));
