@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput } from 'react-native';
 import { useAuth } from '../AuthContext';
+import { MIN_PASSWORD } from '../auth';
 import AuthLayout, { useAuthStyles } from '../components/AuthLayout';
 import { useTheme } from '../theme';
 
 const MIN_USERNAME = 3;
-const MIN_PASSWORD = 6;
 
 export default function RegisterScreen() {
   const { colors } = useTheme();

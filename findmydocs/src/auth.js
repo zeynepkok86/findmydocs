@@ -6,6 +6,8 @@ const ACCOUNT_KEY = 'findmydocs_account';
 const BIOMETRIC_KEY = 'findmydocs_biometric';
 const HASH_ROUNDS = 500;
 
+export const MIN_PASSWORD = 6;
+
 const toHex = (bytes) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -45,6 +47,16 @@ export const verifyPassword = async (username, password) => {
   }
   const hash = await hashPassword(password, account.salt);
   return hash === account.hash;
+};
+
+// Returns false when the current password is wrong. A new salt is generated each time.
+export const changePassword = async (currentPassword, newPassword) => {
+  const account = await getAccount();
+  if (!account || !(await verifyPassword(account.username, currentPassword))) {
+    return false;
+  }
+  await createAccount(account.username, newPassword);
+  return true;
 };
 
 export const isBiometricAvailable = async () => {

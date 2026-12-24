@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import {
   authenticateWithBiometrics,
+  changePassword,
   createAccount,
   getAccount,
   isBiometricAvailable,
@@ -79,6 +80,7 @@ export const AuthProvider = ({ children }) => {
         signIn,
         signInWithBiometrics,
         signOut,
+        changePassword,
         setBiometricEnabled,
       }}
     >

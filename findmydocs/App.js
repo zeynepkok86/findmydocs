@@ -10,6 +10,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AppProvider } from './src/AppContext';
 import { AuthProvider, useAuth } from './src/AuthContext';
+import ChangePasswordScreen from './src/screens/ChangePasswordScreen';
 import DocumentScreen from './src/screens/DocumentScreen';
 import DocumentsScreen from './src/screens/DocumentsScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -100,6 +101,11 @@ function RootNavigator() {
             name="Original"
             component={OriginalScreen}
             options={({ route }) => ({ title: route.params.name, headerBackTitle: 'Metin' })}
+          />
+          <Stack.Screen
+            name="ChangePassword"
+            component={ChangePasswordScreen}
+            options={{ title: 'Şifre değiştir', headerBackTitle: 'Ayarlar' }}
           />
           <Stack.Screen
             name="NoteEditor"

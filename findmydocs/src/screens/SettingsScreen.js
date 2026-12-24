@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import { useAuth } from '../AuthContext';
 import { getCounts } from '../db';
@@ -23,7 +24,7 @@ const SERVER_LABELS = {
   down: { text: 'Ulaşılamıyor', color: 'danger' },
 };
 
-export default function SettingsScreen() {
+export default function SettingsScreen({ navigation }) {
   const { colors, mode, setMode } = useTheme();
   const styles = useStyles();
   const { serverUrl, setServerUrl, dataVersion, notifyDataChanged } = useApp();
@@ -189,6 +190,14 @@ export default function SettingsScreen() {
         )}
 
         <Pressable
+          onPress={() => navigation.navigate('ChangePassword')}
+          style={({ pressed }) => [styles.accountRow, pressed && styles.buttonDimmed]}
+        >
+          <Text style={styles.switchLabel}>Şifre değiştir</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+
+        <Pressable
           onPress={signOut}
           style={({ pressed }) => [styles.signOutButton, pressed && styles.buttonDimmed]}
         >
@@ -252,6 +261,12 @@ const useStyles = createStyles((colors) => ({
   modeButtonActive: { backgroundColor: colors.primaryFill },
   modeText: { color: colors.textSecondary, fontWeight: '600' },
   modeTextActive: { color: colors.onPrimary },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+  },
   accountName: { color: colors.text, fontSize: 18, fontWeight: '600', marginBottom: 8 },
   switchRow: {
     flexDirection: 'row',
