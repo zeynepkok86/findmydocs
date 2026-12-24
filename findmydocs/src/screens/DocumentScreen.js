@@ -7,9 +7,11 @@ import {
   View,
 } from 'react-native';
 import { useApp } from '../AppContext';
+import CopyActions from '../components/CopyActions';
 import DocumentRow from '../components/DocumentRow';
 import HighlightedText from '../components/HighlightedText';
 import TagChip from '../components/TagChip';
+import TextSelection from '../components/TextSelection';
 import { getDocument } from '../db';
 import { displayPath, documentType, isNote } from '../fileTypes';
 import { findMatches, findTargetParagraph } from '../highlight';
@@ -31,6 +33,7 @@ export default function DocumentScreen({ route, navigation }) {
   const [similar, setSimilar] = useState([]);
   const [allTags, setAllTags] = useState([]);
   const [docTagIds, setDocTagIds] = useState(new Set());
+  const [selecting, setSelecting] = useState(false);
   const scrollRef = useRef(null);
   const hasScrolled = useRef(false);
 
@@ -131,6 +134,10 @@ export default function DocumentScreen({ route, navigation }) {
     return <ActivityIndicator style={styles.loading} color={colors.primary} />;
   }
 
+  if (selecting) {
+    return <TextSelection text={doc.content} onDone={() => setSelecting(false)} />;
+  }
+
   let banner = null;
   if (query) {
     if (matchCount > 0) {
@@ -184,6 +191,10 @@ export default function DocumentScreen({ route, navigation }) {
             />
           ))}
         </View>
+      )}
+
+      {doc.content.trim() !== '' && (
+        <CopyActions text={doc.content} onSelectText={() => setSelecting(true)} />
       )}
 
       {banner && <Text style={styles.banner}>{banner}</Text>}

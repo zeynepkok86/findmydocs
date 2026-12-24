@@ -1,4 +1,5 @@
 import io
+import re
 import threading
 
 import cv2
@@ -57,6 +58,11 @@ def deskew(pixels: np.ndarray) -> np.ndarray:
     return rotate(pixels, float(best), int(np.median(pixels)))
 
 
+def tidy(line: str) -> str:
+    """Collapse repeated spaces and remove the ones before punctuation."""
+    return re.sub(r"\s+([.,;:!?)])", r"\1", " ".join(line.split()))
+
+
 def group_lines(boxes: list) -> list[str]:
     """Join word boxes that sit at the same height into lines of text."""
     items = []
@@ -76,7 +82,7 @@ def group_lines(boxes: list) -> list[str]:
             lines[-1]["words"].append((left, text))
         else:
             lines.append({"center": center, "words": [(left, text)]})
-    return [" ".join(t for _, t in sorted(line["words"])) for line in lines]
+    return [tidy(" ".join(t for _, t in sorted(line["words"]))) for line in lines]
 
 
 def image_to_text(raw: bytes) -> str:
