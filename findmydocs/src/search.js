@@ -136,6 +136,7 @@ const averageVector = (vectors) => {
   return sum.map((v) => v / length);
 };
 
+// `ready` is false while the document has no vectors to compare yet.
 export const findSimilarDocuments = async (docId) => {
   const chunks = await loadChunkCache();
   const vectorsByDoc = new Map();
@@ -145,7 +146,7 @@ export const findSimilarDocuments = async (docId) => {
     vectorsByDoc.set(c.docId, list);
   }
   if (!vectorsByDoc.has(docId)) {
-    return [];
+    return { ready: false, documents: [] };
   }
 
   const target = averageVector(vectorsByDoc.get(docId));
@@ -154,21 +155,26 @@ export const findSimilarDocuments = async (docId) => {
   const ranked = [...vectorsByDoc]
     .map(([id, vectors]) => ({ id, score: dot(target, averageVector(vectors)) }))
     .filter((r) => r.score >= SIMILAR_THRESHOLD)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_SIMILAR);
+    .sort((a, b) => b.score - a.score);
 
   const db = await getDb();
+  const getRow = (id) =>
+    db.getFirstAsync('SELECT id, path, name, content FROM documents WHERE id = ?', id);
+
+  // Copies of the same text would only repeat what is already on screen.
+  const seen = new Set([(await getRow(docId))?.content]);
   const similar = [];
   for (const { id, score } of ranked) {
-    const row = await db.getFirstAsync(
-      'SELECT id, path, name FROM documents WHERE id = ?',
-      id
-    );
-    if (row) {
-      similar.push({ ...row, score });
+    if (similar.length === MAX_SIMILAR) {
+      break;
+    }
+    const row = await getRow(id);
+    if (row && !seen.has(row.content)) {
+      seen.add(row.content);
+      similar.push({ id, path: row.path, name: row.name, score });
     }
   }
-  return similar;
+  return { ready: true, documents: similar };
 };
 
 export const listAllDocuments = async () => {

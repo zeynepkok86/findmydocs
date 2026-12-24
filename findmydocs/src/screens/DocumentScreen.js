@@ -30,9 +30,10 @@ export default function DocumentScreen({ route, navigation }) {
   const { id, query = '', snippet = null } = route.params;
   const { dataVersion, notifyDataChanged } = useApp();
   const [doc, setDoc] = useState(null);
-  const [similar, setSimilar] = useState([]);
+  const [similar, setSimilar] = useState({ ready: false, documents: [] });
   const [allTags, setAllTags] = useState([]);
   const [docTagIds, setDocTagIds] = useState(new Set());
+  const [tab, setTab] = useState('text');
   const [selecting, setSelecting] = useState(false);
   const scrollRef = useRef(null);
   const hasScrolled = useRef(false);
@@ -43,7 +44,7 @@ export default function DocumentScreen({ route, navigation }) {
     const load = async () => {
       const [document, similarDocs] = await Promise.all([
         getDocument(id),
-        findSimilarDocuments(id).catch(() => []),
+        findSimilarDocuments(id).catch(() => ({ ready: false, documents: [] })),
       ]);
       if (document) {
         setSimilar(similarDocs);
@@ -177,10 +178,28 @@ export default function DocumentScreen({ route, navigation }) {
         )}
       </View>
 
-      {similar.length > 0 && (
-        <View style={styles.similarSection}>
-          <Text style={styles.similarTitle}>Benzer belgeler</Text>
-          {similar.map((item) => (
+      <View style={styles.tabs}>
+        <Pressable
+          onPress={() => setTab('text')}
+          style={[styles.tab, tab === 'text' && styles.tabActive]}
+        >
+          <Text style={[styles.tabLabel, tab === 'text' && styles.tabLabelActive]}>
+            Metin
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setTab('similar')}
+          style={[styles.tab, tab === 'similar' && styles.tabActive]}
+        >
+          <Text style={[styles.tabLabel, tab === 'similar' && styles.tabLabelActive]}>
+            Benzer belgeler ({similar.documents.length})
+          </Text>
+        </Pressable>
+      </View>
+
+      {tab === 'similar' ? (
+        <>
+          {similar.documents.map((item) => (
             <DocumentRow
               key={item.id}
               doc={item}
@@ -190,29 +209,38 @@ export default function DocumentScreen({ route, navigation }) {
               }
             />
           ))}
-        </View>
+          {similar.documents.length === 0 && (
+            <Text style={styles.similarEmpty}>
+              {similar.ready
+                ? 'Konusu buna yeterince yakın başka belge bulunamadı.'
+                : 'Bu belge henüz karşılaştırmaya hazır değil. Sunucu açıkken Ayarlar sekmesinden bir klasörü senkronize et.'}
+            </Text>
+          )}
+        </>
+      ) : (
+        <>
+          {doc.content.trim() !== '' && (
+            <CopyActions text={doc.content} onSelectText={() => setSelecting(true)} />
+          )}
+
+          {banner && <Text style={styles.banner}>{banner}</Text>}
+
+          {paragraphs.map((paragraph, i) => (
+            <View
+              key={i}
+              onLayout={i === targetIndex ? handleTargetLayout : undefined}
+              style={i === targetIndex ? styles.target : null}
+            >
+              <HighlightedText
+                text={paragraph || ' '}
+                tokens={tokens}
+                style={styles.body}
+                selectable
+              />
+            </View>
+          ))}
+        </>
       )}
-
-      {doc.content.trim() !== '' && (
-        <CopyActions text={doc.content} onSelectText={() => setSelecting(true)} />
-      )}
-
-      {banner && <Text style={styles.banner}>{banner}</Text>}
-
-      {paragraphs.map((paragraph, i) => (
-        <View
-          key={i}
-          onLayout={i === targetIndex ? handleTargetLayout : undefined}
-          style={i === targetIndex ? styles.target : null}
-        >
-          <HighlightedText
-            text={paragraph || ' '}
-            tokens={tokens}
-            style={styles.body}
-            selectable
-          />
-        </View>
-      ))}
     </ScrollView>
   );
 }
@@ -228,8 +256,22 @@ const useStyles = createStyles((colors) => ({
   tagSection: { marginBottom: 12 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap' },
   tagHint: { color: colors.textSecondary, fontSize: 12 },
-  similarSection: { marginBottom: 12 },
-  similarTitle: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, marginBottom: 8 },
+  tabs: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginBottom: 16,
+  },
+  tab: {
+    paddingVertical: 10,
+    marginRight: 24,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabActive: { borderBottomColor: colors.primary },
+  tabLabel: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
+  similarEmpty: { color: colors.textSecondary, lineHeight: 20 },
+  tabLabelActive: { color: colors.primary },
   banner: {
     backgroundColor: colors.warningSurface,
     color: colors.warning,

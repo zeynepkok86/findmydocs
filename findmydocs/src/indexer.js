@@ -109,6 +109,47 @@ export const embedMissing = async (db, serverUrl, serverOk, onProgress = () => {
   return { embedded, pending };
 };
 
+const isSameFile = (row, path, size, mtime) =>
+  row.path !== path &&
+  row.size === size &&
+  row.mtime === mtime &&
+  (row.path.endsWith('/' + path) || path.endsWith('/' + row.path));
+
+// Picking a folder and later its parent gives the same file two different paths.
+// Keep one record per file and move the tags of the others onto it.
+const mergeDuplicates = async (db, found, rows) => {
+  let kept = rows;
+  let merged = 0;
+
+  for (const { file, path } of found) {
+    const size = file.size ?? 0;
+    const mtime = file.modificationTime ?? 0;
+    const copies = kept.filter((row) => isSameFile(row, path, size, mtime));
+    if (copies.length === 0) {
+      continue;
+    }
+
+    let main = kept.find((row) => row.path === path);
+    if (!main) {
+      main = copies.shift();
+      await db.runAsync('UPDATE documents SET path = ? WHERE id = ?', path, main.id);
+      main.path = path;
+    }
+    for (const copy of copies) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO document_tags (doc_id, tag_id)
+         SELECT ?, tag_id FROM document_tags WHERE doc_id = ?`,
+        main.id,
+        copy.id
+      );
+      await deleteDocument(db, copy);
+      kept = kept.filter((row) => row !== copy);
+      merged++;
+    }
+  }
+  return { rows: kept, merged };
+};
+
 export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
   const dir = await Directory.pickDirectoryAsync();
   onProgress('Taranıyor...');
@@ -120,8 +161,10 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
   walk(dir, dir.name + '/', found);
 
   const db = await getDb();
-  const rows = await db.getAllAsync(
-    'SELECT id, path, size, mtime, local_uri FROM documents'
+  const { rows, merged } = await mergeDuplicates(
+    db,
+    found,
+    await db.getAllAsync('SELECT id, path, size, mtime, local_uri FROM documents')
   );
   const known = new Map(rows.map((r) => [r.path, r]));
 
@@ -131,6 +174,7 @@ export const syncFolder = async (rawServerUrl, onProgress = () => {}) => {
     updated: 0,
     unchanged: 0,
     removed: 0,
+    merged,
     failed: 0,
     skipped: 0,
     copied: 0,
@@ -228,6 +272,7 @@ export const clearIndex = async () => {
 
 export const formatSyncSummary = (s) =>
   `${s.found} dosya bulundu: ${s.added} yeni, ${s.updated} güncellendi, ${s.unchanged} değişmedi, ${s.removed} silindi` +
+  (s.merged > 0 ? `, ${s.merged} yinelenen kayıt birleştirildi` : '') +
   (s.failed > 0 ? `, ${s.failed} okunamadı` : '') +
   (s.skipped > 0 ? `, ${s.skipped} PDF atlandı (sunucuya ulaşılamadı)` : '') +
   `\n${s.embedded} belge vektörlendi` +
