@@ -70,7 +70,7 @@ export default function SettingsScreen({ navigation }) {
   const handleClear = () => {
     Alert.alert(
       'İndeksi temizle',
-      'İndekslenmiş tüm belgeler uygulamadan kaldırılacak. Telefonundaki dosyalar, notların ve etiketlerin silinmez. Devam edilsin mi?',
+      'Senkronize edilen belgeler uygulamadan kaldırılacak; bu belgelerin etiket ve klasör bilgileri de silinir. Telefonundaki dosyalar ve notların silinmez. Devam edilsin mi?',
       [
         { text: 'Vazgeç', style: 'cancel' },
         {

@@ -48,7 +48,7 @@ export const embedTexts = async (texts, serverUrl) => {
 };
 
 export const embedQuery = async (text, serverUrl) => {
-  const json = await postJson(`${serverUrl}/embed`, { texts: [text] }, 8000);
+  const json = await postJson(`${serverUrl}/embed`, { texts: [text] }, 4000);
   return json.vectors[0];
 };
 

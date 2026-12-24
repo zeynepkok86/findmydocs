@@ -1,7 +1,7 @@
 [project]
 name = "findmydocs-server"
 version = "0.1.0"
-description = "Add your description here"
+description = "PDF extraction, OCR and embedding server for FindMyDocs"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

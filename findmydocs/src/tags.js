@@ -1,4 +1,4 @@
-import { getDb } from './db';
+import { assertNameIsFree, getDb } from './db';
 
 export const TAG_COLORS = ['#1a73e8', '#d93025', '#188038', '#f29900', '#9334e6', '#12b5cb'];
 
@@ -14,6 +14,7 @@ export const listTags = async () => {
 };
 
 export const createTag = async (name, color) => {
+  await assertNameIsFree('tags', name);
   const db = await getDb();
   const res = await db.runAsync(
     'INSERT INTO tags (name, color) VALUES (?, ?)',
@@ -24,6 +25,7 @@ export const createTag = async (name, color) => {
 };
 
 export const updateTag = async (id, name, color) => {
+  await assertNameIsFree('tags', name, id);
   const db = await getDb();
   await db.runAsync(
     'UPDATE tags SET name = ?, color = ? WHERE id = ?',

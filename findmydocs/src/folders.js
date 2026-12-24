@@ -1,4 +1,4 @@
-import { getDb } from './db';
+import { assertNameIsFree, getDb } from './db';
 
 export const MAX_FOLDER_NAME = 40;
 
@@ -14,12 +14,14 @@ export const listFolders = async () => {
 };
 
 export const createFolder = async (name) => {
+  await assertNameIsFree('folders', name);
   const db = await getDb();
   const res = await db.runAsync('INSERT INTO folders (name) VALUES (?)', name.trim());
   return res.lastInsertRowId;
 };
 
 export const renameFolder = async (id, name) => {
+  await assertNameIsFree('folders', name, id);
   const db = await getDb();
   await db.runAsync('UPDATE folders SET name = ? WHERE id = ?', name.trim(), id);
 };

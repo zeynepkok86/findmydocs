@@ -72,6 +72,17 @@ export const initDb = async () => {
   }
 };
 
+// SQLite compares only English letters case-insensitively, so "Ödev" and "ödev"
+// would pass its unique constraint as two different names.
+export const assertNameIsFree = async (table, name, ownId = null) => {
+  const db = await dbPromise;
+  const rows = await db.getAllAsync(`SELECT id, name FROM ${table}`);
+  const key = normalize(name.trim());
+  if (rows.some((row) => row.id !== ownId && normalize(row.name) === key)) {
+    throw new Error('NAME_TAKEN');
+  }
+};
+
 export const getCounts = async () => {
   const db = await dbPromise;
   const docRow = await db.getFirstAsync('SELECT COUNT(*) AS n FROM documents');
