@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import DocumentCard from '../components/DocumentCard';
+import FilterSheet from '../components/FilterSheet';
 import TagChip from '../components/TagChip';
 import { filterAndSort, SORT_OPTIONS } from '../documentList';
-import { FILE_TYPES, typeColor } from '../fileTypes';
+import { typeColor } from '../fileTypes';
 import { listAllDocuments } from '../search';
 import { getTagsByDocument, listTags } from '../tags';
 import { createStyles, useTheme } from '../theme';
 
-const ALL = { id: null, name: 'Tümü', color: '#5f6368' };
+const toggle = (list, value) =>
+  list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
 export default function DocumentsScreen({ navigation }) {
   const { colors } = useTheme();
@@ -19,9 +21,10 @@ export default function DocumentsScreen({ navigation }) {
   const [docs, setDocs] = useState([]);
   const [tags, setTags] = useState([]);
   const [tagsByDoc, setTagsByDoc] = useState(new Map());
-  const [selectedTagId, setSelectedTagId] = useState(null);
-  const [selectedType, setSelectedType] = useState(null);
+  const [tagIds, setTagIds] = useState([]);
+  const [types, setTypes] = useState([]);
   const [sortIndex, setSortIndex] = useState(0);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const sort = SORT_OPTIONS[sortIndex];
 
@@ -35,9 +38,7 @@ export default function DocumentsScreen({ navigation }) {
       setDocs(allDocs);
       setTags(allTags);
       setTagsByDoc(byDoc);
-      if (selectedTagId !== null && !allTags.some((t) => t.id === selectedTagId)) {
-        setSelectedTagId(null);
-      }
+      setTagIds((ids) => ids.filter((id) => allTags.some((t) => t.id === id)));
     };
     load();
   }, [dataVersion]);
@@ -45,48 +46,51 @@ export default function DocumentsScreen({ navigation }) {
   const shownDocs = useMemo(
     () =>
       filterAndSort(docs, {
-        tagId: selectedTagId,
-        type: selectedType,
+        tagIds,
+        types,
         sort: sort.key,
         tagsByDoc,
       }),
-    [docs, tagsByDoc, selectedTagId, selectedType, sort]
+    [docs, tagsByDoc, tagIds, types, sort]
   );
 
-  const isFiltered = selectedTagId !== null || selectedType !== null;
+  const toggleTag = (id) => setTagIds((ids) => toggle(ids, id));
+  const toggleType = (type) => setTypes((current) => toggle(current, type));
+  const clearFilters = () => {
+    setTagIds([]);
+    setTypes([]);
+  };
+
+  const activeFilters = [
+    ...tags
+      .filter((t) => tagIds.includes(t.id))
+      .map((t) => ({ key: `tag-${t.id}`, ...t, clear: () => toggleTag(t.id) })),
+    ...types.map((type) => ({
+      key: type,
+      name: type,
+      color: typeColor(type),
+      clear: () => toggleType(type),
+    })),
+  ];
+  const isFiltered = activeFilters.length > 0;
 
   return (
     <View style={styles.container}>
-      {tags.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterBar}
-          contentContainerStyle={styles.filterContent}
-        >
-          {[ALL, ...tags].map((tag) => (
-            <TagChip
-              key={String(tag.id)}
-              tag={tag}
-              selected={selectedTagId === tag.id}
-              onPress={() => setSelectedTagId(tag.id)}
-            />
-          ))}
-        </ScrollView>
-      )}
-
       {docs.length > 0 && (
         <View style={styles.toolbar}>
-          <View style={styles.types}>
-            {FILE_TYPES.map((type) => (
-              <TagChip
-                key={type}
-                tag={{ name: type, color: typeColor(type) }}
-                selected={selectedType === type}
-                onPress={() => setSelectedType(selectedType === type ? null : type)}
-              />
-            ))}
-          </View>
+          <Pressable
+            onPress={() => setFilterOpen(true)}
+            style={({ pressed }) => [
+              styles.filterButton,
+              isFiltered && styles.filterButtonActive,
+              pressed && styles.dimmed,
+            ]}
+          >
+            <Ionicons name="options-outline" size={18} color={colors.primary} />
+            <Text style={styles.filterText}>
+              {isFiltered ? `Filtrele (${activeFilters.length})` : 'Filtrele'}
+            </Text>
+          </Pressable>
           <Pressable
             onPress={() => setSortIndex((sortIndex + 1) % SORT_OPTIONS.length)}
             hitSlop={8}
@@ -96,6 +100,14 @@ export default function DocumentsScreen({ navigation }) {
             <Ionicons name="swap-vertical" size={16} color={colors.primary} />
             <Text style={styles.sortText}>{sort.label}</Text>
           </Pressable>
+        </View>
+      )}
+
+      {isFiltered && (
+        <View style={styles.activeFilters}>
+          {activeFilters.map(({ key, name, color, clear }) => (
+            <TagChip key={key} tag={{ name: `${name}  ✕`, color }} onPress={clear} />
+          ))}
         </View>
       )}
 
@@ -135,26 +147,51 @@ export default function DocumentsScreen({ navigation }) {
       >
         <Ionicons name="add" size={30} color={colors.onPrimary} />
       </Pressable>
+
+      <FilterSheet
+        visible={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        tags={tags}
+        tagIds={tagIds}
+        onToggleTag={toggleTag}
+        types={types}
+        onToggleType={toggleType}
+        onClear={clearFilters}
+        resultCount={shownDocs.length}
+      />
     </View>
   );
 }
 
 const useStyles = createStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.background },
-  filterBar: { flexGrow: 0, flexShrink: 0 },
-  filterContent: { paddingHorizontal: 16, paddingTop: 12 },
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 12,
   },
-  types: { flexDirection: 'row' },
-  sortButton: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  filterButtonActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySurface,
+  },
+  filterText: { color: colors.primary, fontWeight: '600', fontSize: 14, marginLeft: 6 },
+  activeFilters: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingTop: 10 },
+  sortButton: { flexDirection: 'row', alignItems: 'center' },
   sortText: { color: colors.primary, fontWeight: '600', fontSize: 14, marginLeft: 4 },
   dimmed: { opacity: 0.6 },
-  list: { padding: 16, paddingTop: 8, paddingBottom: 90 },
+  list: { padding: 16, paddingTop: 10, paddingBottom: 90 },
   addButton: {
     position: 'absolute',
     right: 20,

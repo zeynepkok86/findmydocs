@@ -12,12 +12,14 @@ const COMPARATORS = {
   name: (a, b) => a.name.localeCompare(b.name, 'tr'),
 };
 
-export const filterAndSort = (docs, { tagId, type, sort, tagsByDoc }) =>
+// Choices of the same kind widen the list, tags and types together narrow it.
+export const filterAndSort = (docs, { tagIds, types, sort, tagsByDoc }) =>
   docs
     .filter(
       (doc) =>
-        (type === null || documentType(doc) === type) &&
-        (tagId === null || (tagsByDoc.get(doc.id) ?? []).some((t) => t.id === tagId))
+        (types.length === 0 || types.includes(documentType(doc))) &&
+        (tagIds.length === 0 ||
+          (tagsByDoc.get(doc.id) ?? []).some((t) => tagIds.includes(t.id)))
     )
     .sort(COMPARATORS[sort]);
 
