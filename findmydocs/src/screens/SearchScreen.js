@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -6,53 +6,20 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useApp } from '../AppContext';
 import DocumentCard from '../components/DocumentCard';
 import RecentActivity from '../components/RecentActivity';
-import { SEARCH_DELAY_MS } from '../config';
 import { addRecentSearch } from '../history';
-import { search } from '../search';
 import { tokenize } from '../text';
 import { createStyles, useTheme } from '../theme';
+import { useSearch } from '../useSearch';
 
 export default function SearchScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { serverUrl, dataVersion } = useApp();
   const [query, setQuery] = useState('');
-  const [resultQuery, setResultQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [note, setNote] = useState('');
-  const [loading, setLoading] = useState(false);
-  const requestId = useRef(0);
+  const { rows: results, query: resultQuery, note, loading } = useSearch(query);
 
   const tokens = useMemo(() => tokenize(resultQuery), [resultQuery]);
-
-  useEffect(() => {
-    const id = ++requestId.current;
-    const trimmed = query.trim();
-
-    if (!trimmed) {
-      setResults([]);
-      setResultQuery('');
-      setNote('');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const timer = setTimeout(async () => {
-      const result = await search(trimmed, serverUrl);
-      if (id === requestId.current) {
-        setResults(result.rows);
-        setResultQuery(trimmed);
-        setNote(result.note);
-        setLoading(false);
-      }
-    }, SEARCH_DELAY_MS);
-
-    return () => clearTimeout(timer);
-  }, [query, serverUrl, dataVersion]);
 
   const hasQuery = query.trim() !== '';
 

@@ -42,6 +42,10 @@ export const initDb = async () => {
       tag_id INTEGER NOT NULL,
       PRIMARY KEY (doc_id, tag_id)
     );
+    CREATE TABLE IF NOT EXISTS folders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE
+    );
     CREATE TABLE IF NOT EXISTS recent_searches (
       query TEXT PRIMARY KEY COLLATE NOCASE,
       searched_at INTEGER NOT NULL
@@ -55,6 +59,7 @@ export const initDb = async () => {
   `);
 
   await addColumnIfMissing(db, 'documents', 'local_uri', 'TEXT');
+  await addColumnIfMissing(db, 'documents', 'folder_id', 'INTEGER');
 
   const all = await db.getAllAsync('SELECT id, name, content FROM documents');
   for (const d of all) {
@@ -77,7 +82,7 @@ export const getCounts = async () => {
 export const getDocument = async (id) => {
   const db = await dbPromise;
   return db.getFirstAsync(
-    'SELECT id, path, name, content, local_uri FROM documents WHERE id = ?',
+    'SELECT id, path, name, content, local_uri, folder_id FROM documents WHERE id = ?',
     id
   );
 };

@@ -11,11 +11,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../AppContext';
 import CopyActions from '../components/CopyActions';
 import DocumentRow from '../components/DocumentRow';
+import FolderSheet from '../components/FolderSheet';
 import HighlightedText from '../components/HighlightedText';
 import TagChip from '../components/TagChip';
 import TextSelection from '../components/TextSelection';
 import { getDocument } from '../db';
 import { displayPath, documentType, isNote } from '../fileTypes';
+import { createFolder, listFolders, moveDocument } from '../folders';
 import { findMatches, findTargetParagraph } from '../highlight';
 import { addRecentDocument } from '../history';
 import { deleteNote } from '../notes';
@@ -36,6 +38,8 @@ export default function DocumentScreen({ route, navigation }) {
   const [similar, setSimilar] = useState({ ready: false, documents: [] });
   const [allTags, setAllTags] = useState([]);
   const [docTagIds, setDocTagIds] = useState(new Set());
+  const [folders, setFolders] = useState([]);
+  const [folderSheetOpen, setFolderSheetOpen] = useState(false);
   const [tab, setTab] = useState('text');
   const [selecting, setSelecting] = useState(false);
   const scrollRef = useRef(null);
@@ -63,6 +67,7 @@ export default function DocumentScreen({ route, navigation }) {
 
   useEffect(() => {
     listTags().then(setAllTags);
+    listFolders().then(setFolders);
     getDocumentTagIds(id).then((ids) => setDocTagIds(new Set(ids)));
   }, [id, dataVersion]);
 
@@ -77,6 +82,16 @@ export default function DocumentScreen({ route, navigation }) {
     }
     setDocTagIds(next);
     notifyDataChanged();
+  };
+
+  const handleMove = async (folderId) => {
+    setFolderSheetOpen(false);
+    await moveDocument(id, folderId);
+    notifyDataChanged();
+  };
+
+  const handleCreateFolder = async (name) => {
+    await handleMove(await createFolder(name));
   };
 
   const canEdit = doc !== null && isNote(doc);
@@ -166,6 +181,8 @@ export default function DocumentScreen({ route, navigation }) {
     return <TextSelection text={doc.content} onDone={() => setSelecting(false)} />;
   }
 
+  const folder = folders.find((f) => f.id === doc.folder_id);
+
   let banner = null;
   if (query) {
     if (matchCount > 0) {
@@ -185,6 +202,31 @@ export default function DocumentScreen({ route, navigation }) {
         <Text style={styles.type}>{documentType(doc)}</Text>
         <Text style={styles.path}>{displayPath(doc)}</Text>
       </View>
+
+      <Pressable
+        onPress={() => setFolderSheetOpen(true)}
+        hitSlop={6}
+        style={({ pressed }) => [styles.folderButton, pressed && styles.dimmed]}
+      >
+        <Ionicons
+          name={folder ? 'folder' : 'folder-outline'}
+          size={18}
+          color={colors.primary}
+        />
+        <Text style={styles.folderText} numberOfLines={1}>
+          {folder ? folder.name : 'Klasöre ekle'}
+        </Text>
+        <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+      </Pressable>
+
+      <FolderSheet
+        visible={folderSheetOpen}
+        onClose={() => setFolderSheetOpen(false)}
+        folders={folders}
+        folderId={folder?.id ?? null}
+        onSelect={handleMove}
+        onCreate={handleCreateFolder}
+      />
 
       <View style={styles.tagSection}>
         {allTags.length === 0 ? (
@@ -281,6 +323,20 @@ const useStyles = createStyles((colors) => ({
   meta: { marginBottom: 12 },
   type: { color: colors.primary, fontWeight: 'bold', marginBottom: 4 },
   path: { color: colors.textSecondary, fontSize: 12 },
+  folderButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginBottom: 14,
+  },
+  folderText: {
+    flexShrink: 1,
+    color: colors.primary,
+    fontWeight: '600',
+    fontSize: 14,
+    marginHorizontal: 6,
+  },
+  dimmed: { opacity: 0.6 },
   tagSection: { marginBottom: 12 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap' },
   tagHint: { color: colors.textSecondary, fontSize: 12 },

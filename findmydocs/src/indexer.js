@@ -116,7 +116,7 @@ const isSameFile = (row, path, size, mtime) =>
   (row.path.endsWith('/' + path) || path.endsWith('/' + row.path));
 
 // Picking a folder and later its parent gives the same file two different paths.
-// Keep one record per file and move the tags of the others onto it.
+// Keep one record per file and move the tags and folder of the others onto it.
 const mergeDuplicates = async (db, found, rows) => {
   let kept = rows;
   let merged = 0;
@@ -141,6 +141,13 @@ const mergeDuplicates = async (db, found, rows) => {
          SELECT ?, tag_id FROM document_tags WHERE doc_id = ?`,
         main.id,
         copy.id
+      );
+      await db.runAsync(
+        `UPDATE documents
+         SET folder_id = COALESCE(folder_id, (SELECT folder_id FROM documents WHERE id = ?))
+         WHERE id = ?`,
+        copy.id,
+        main.id
       );
       await deleteDocument(db, copy);
       kept = kept.filter((row) => row !== copy);
