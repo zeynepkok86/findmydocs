@@ -154,8 +154,8 @@ export default function SettingsScreen() {
         </View>
 
         <Text style={styles.help}>
-          Sunucu PDF okuma ve anlam araması için kullanılır. Ulaşılamazsa kelime
-          araması çalışmaya devam eder.
+          Sunucu PDF okuma, fotoğraftan metin okuma ve anlam araması için kullanılır.
+          Ulaşılamazsa kelime araması çalışmaya devam eder.
         </Text>
       </View>
 

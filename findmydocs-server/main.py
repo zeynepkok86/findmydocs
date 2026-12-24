@@ -5,6 +5,8 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from sentence_transformers import SentenceTransformer
 
+from ocr import image_to_text
+
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 MAX_TEXTS = 256
 
@@ -15,6 +17,10 @@ app = FastAPI()
 
 class PdfPayload(BaseModel):
     filename: str
+    data: str
+
+
+class ImagePayload(BaseModel):
     data: str
 
 
@@ -53,6 +59,14 @@ def extract_base64(payload: PdfPayload):
     except Exception:
         raise HTTPException(status_code=400, detail="Geçersiz dosya verisi")
     return pdf_to_text(raw, payload.filename)
+
+
+@app.post("/ocr")
+def ocr(payload: ImagePayload):
+    try:
+        return {"text": image_to_text(base64.b64decode(payload.data))}
+    except (ValueError, OSError):
+        raise HTTPException(status_code=400, detail="Görüntü okunamadı")
 
 
 @app.post("/embed")

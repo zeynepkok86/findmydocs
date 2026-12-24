@@ -57,6 +57,14 @@
             "usesCleartextTraffic": true
           }
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "FindMyDocs, basılı notlarını metne çevirmek için kamerayı kullanır.",
+          "photosPermission": "FindMyDocs, seçtiğin fotoğraftaki metni okur.",
+          "microphonePermission": false
+        }
       ]
     ],
     "extra": {

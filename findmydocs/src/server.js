@@ -61,3 +61,9 @@ export const extractPdfOnServer = async (file, serverUrl) => {
   );
   return json.text;
 };
+
+// Reading a full page takes a while on a computer without a GPU.
+export const readImageText = async (data, serverUrl) => {
+  const json = await postJson(`${serverUrl}/ocr`, { data }, 180000);
+  return json.text;
+};
