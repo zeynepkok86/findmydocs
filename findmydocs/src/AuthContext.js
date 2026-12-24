@@ -48,19 +48,21 @@ export const AuthProvider = ({ children }) => {
   };
 
   const signInWithBiometrics = async () => {
-    const ok = await authenticateWithBiometrics('FindMyDocs girişi');
-    if (ok) {
+    const result = await authenticateWithBiometrics('FindMyDocs girişi');
+    if (result.success) {
       setStatus('loggedIn');
     }
-    return ok;
+    return result;
   };
 
   const signOut = () => setStatus('loggedOut');
 
   const setBiometricEnabled = async (enabled) => {
     if (enabled) {
-      const ok = await authenticateWithBiometrics('Cihaz kilidiyle girişi etkinleştir');
-      if (!ok) {
+      const { success } = await authenticateWithBiometrics(
+        'Cihaz kilidiyle girişi etkinleştir'
+      );
+      if (!success) {
         return false;
       }
     }

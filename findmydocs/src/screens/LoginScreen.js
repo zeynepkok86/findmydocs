@@ -24,8 +24,8 @@ export default function LoginScreen() {
 
   const handleBiometric = async () => {
     setError('');
-    const ok = await signInWithBiometrics();
-    if (!ok) {
+    const { success, cancelled } = await signInWithBiometrics();
+    if (!success && !cancelled) {
       setError('Cihaz doğrulaması yapılamadı. Uygulama şifrenle giriş yapabilirsin.');
     }
   };

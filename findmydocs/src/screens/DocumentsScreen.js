@@ -141,7 +141,7 @@ export default function DocumentsScreen({ navigation }) {
 
 const useStyles = createStyles((colors) => ({
   container: { flex: 1, backgroundColor: colors.background },
-  filterBar: { flexGrow: 0 },
+  filterBar: { flexGrow: 0, flexShrink: 0 },
   filterContent: { paddingHorizontal: 16, paddingTop: 12 },
   toolbar: {
     flexDirection: 'row',

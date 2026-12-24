@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 const ACCOUNT_KEY = 'findmydocs_account';
 const BIOMETRIC_KEY = 'findmydocs_biometric';
 const HASH_ROUNDS = 500;
+const CANCEL_ERRORS = ['user_cancel', 'system_cancel', 'app_cancel'];
 
 export const MIN_PASSWORD = 6;
 
@@ -70,7 +71,10 @@ export const authenticateWithBiometrics = async (promptMessage) => {
     promptMessage,
     cancelLabel: 'Vazgeç',
   });
-  return result.success;
+  return {
+    success: result.success,
+    cancelled: !result.success && CANCEL_ERRORS.includes(result.error),
+  };
 };
 
 export const isBiometricEnabled = async () =>
